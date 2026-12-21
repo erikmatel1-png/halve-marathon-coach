@@ -16,3 +16,19 @@ Persoonlijke hardloop-app richting de halve marathon van zondag 11 april 2027 (d
 `index.html` is de hele app: één bestand met CSS, JavaScript en een momentopname van je runs (`data/runs.json` is dezelfde data los).
 
 De live Strava-koppeling en het opslaan van doelen werken als Claude-artifact op claude.ai, want daar gebruikt de pagina je eigen Strava-connector. Open je `index.html` los in een browser, dan werkt alles op de momentopname en worden doelen alleen in die browser bewaard.
+
+## Datawarehouse
+
+Alle eigen data staat in de database van de app onder `wh/`:
+
+| Pad | Inhoud |
+| --- | --- |
+| `wh/activiteit/m/<JJJJ-MM>` | alle Strava-activiteiten (veld `a`, per Strava-id), met zones en krachtsets |
+| `wh/herstel/m/<JJJJ-MM>` | Garmin per dag (veld `d`): slaap, HRV, rusthartslag, Body Battery, stress, stappen |
+| `wh/prestatie/m/<JJJJ-MM>` | Garmin per dag: gereedheid, belasting, VO2max, racevoorspellingen |
+| `wh/rapport/w/<JJJJ-Www>` | weekrapport-samenvatting van de maandagochtendrun |
+| `wh/meta` | bronnen, periodes en tijdstip van opbouw |
+
+Check-ins (`app/checkins`) en eten (`food/<datum>`) blijven waar de app ze al bewaarde.
+De historie is eenmalig geladen met `tools/warehouse/etl.py` uit de Strava-Excel en de Garmin-export van 21-12-2026.
+Daarna vult de app bij openen de laatste 35 dagen aan uit athletedata, en vult de ochtendrun de rest aan.

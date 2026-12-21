@@ -135,7 +135,7 @@ textarea{min-height:150px;line-height:1.5}
    </div>
   </div>
   <nav aria-label="Onderdelen">
-   <a href="#vandaag">Vandaag</a><a href="#schema">Schema</a><a href="#trends">Trends</a><a href="#hartslag">Hartslag</a><a href="#vergelijk">Vergelijken</a><a href="#mindset">Mindset</a><a href="#doelen">Doelen</a>
+   <a href="#vandaag">Vandaag</a><a href="#schema">Schema</a><a href="#trends">Trends</a><a href="#hartslag">Hartslag</a><a href="#vergelijk">Vergelijken</a><a href="#mindset">Mindset</a><a href="#rapport">Rapport</a><a href="#doelen">Doelen</a>
   </nav>
  </div>
 </header>
@@ -148,6 +148,7 @@ textarea{min-height:150px;line-height:1.5}
 <main class="wrap">
  <section class="view" id="v-vandaag">
   <div class="kpis" id="todayKpis"></div>
+  <div class="card" id="herstelCard" style="margin-bottom:16px"></div>
   <div class="grid">
    <div class="card"><h2 id="weekTitle">Deze week</h2><div id="weekSess"></div></div>
    <div class="card"><h2>Doelen in één oogopslag</h2><div id="goalList"></div></div>
@@ -271,6 +272,10 @@ textarea{min-height:150px;line-height:1.5}
    <div id="slChart"></div>
   </div>
   <p class="note">Merk je dat somberheid of piekeren blijft hangen of zwaarder wordt? Dan is een gesprek met je huisarts een goede stap. Dat is net zo normaal als naar de fysio gaan met een kuit.</p>
+ </section>
+ <section class="view" id="v-rapport">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px"><h2 style="margin:0" id="repTitle">Weekrapport</h2><span><button type="button" id="repPrev" aria-label="Vorige week">‹</button> <button type="button" id="repNow">Deze week</button> <button type="button" id="repNext" aria-label="Volgende week">›</button></span></div>
+  <div id="repBody"></div>
  </section>
  <section class="view" id="v-doelen">
   <h2>Mijn intenties en doelen</h2>
@@ -722,15 +727,101 @@ function flash(t){$('savedMsg').textContent=t;setTimeout(()=>{$('savedMsg').text
 
 /* ---------- render all ---------- */
 function mergeRuns(){const m=new Map(SNAP.map(r=>[r.id,r]));for(const r of Object.values(synced))m.set(r.id,r);runs=[...m.values()].filter(r=>r.km>0&&r.s/r.km<720).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));$('lastDate').textContent=runs.length?nlD(runs.at(-1).d)+' '+runs.at(-1).d.slice(0,4):'–'}
-function view(){const v=(location.hash||'#vandaag').slice(1);const ok=['vandaag','schema','trends','hartslag','vergelijk','mindset','doelen'].includes(v)?v:'vandaag';
+function view(){const v=(location.hash||'#vandaag').slice(1);const ok=['vandaag','schema','trends','hartslag','vergelijk','mindset','rapport','doelen'].includes(v)?v:'vandaag';
  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok)||a.setAttribute('aria-current','page'));
  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});return ok}
+/* ---------- datawarehouse (wh/...) ---------- */
+let WH={her:{},pre:{},act:{},rap:{},meta:null,docs:{her:{},pre:{},act:{}},ok:false};let whRes;const WHP=new Promise(r=>whRes=r);
+const WHC={her:'wh/herstel/m',pre:'wh/prestatie/m',act:'wh/activiteit/m'};
+async function loadWH(){if(!db){whRes();return}
+ try{const[h,p,a,r,m]=await Promise.all([db.collection(WHC.her).get(),db.collection(WHC.pre).get(),db.collection(WHC.act).get(),db.collection('wh/rapport/w').get(),db.doc('wh/meta').get()]);
+  h.docs.forEach(d=>{const x=d.data()||{};WH.docs.her[d.id]=true;Object.assign(WH.her,x.d||{})});
+  p.docs.forEach(d=>{const x=d.data()||{};WH.docs.pre[d.id]=true;Object.assign(WH.pre,x.d||{})});
+  a.docs.forEach(d=>{const x=d.data()||{};WH.docs.act[d.id]=true;Object.assign(WH.act,x.a||{})});
+  r.docs.forEach(d=>{WH.rap[d.id]={...(d.data()||{})}});if(m.exists)WH.meta={...m.data()};WH.ok=true;
+  for(const[d,v]of Object.entries(WH.her)){if(!SLEEP[d]&&v.slaap_s)SLEEP[d]={dur:v.slaap_s,deep:v.diep_s||0,rem:v.rem_s||0,awake:v.wakker_s||0,sc:v.slaapscore??null,q:''}}
+ }catch(e){WH.err=true}finally{whRes()}render()}
+function whRows(res){const out=[];const walk=(v,dep)=>{if(!v||dep>7)return;if(typeof v==='string'){const t=v.trim();if(t[0]==='{'||t[0]==='[')try{walk(JSON.parse(t),dep+1)}catch{}return}
+  if(Array.isArray(v)){v.forEach(x=>walk(x,dep+1));return}if(typeof v!=='object')return;
+  if(Array.isArray(v.columns)&&Array.isArray(v.rows)){v.rows.forEach(rw=>{if(Array.isArray(rw)){const o={};v.columns.forEach((c,i)=>o[c]=rw[i]);out.push(o)}});return}
+  const d=v.calendarDate||v.calendar_date||v.date||v.woke||v.day;if(typeof d==='string'&&/^\d{4}-\d\d-\d\d/.test(d))out.push(v);
+  Object.values(v).forEach(x=>{if(x&&typeof x==='object')walk(x,dep+1)})};walk(res&&res.payload!==undefined?res.payload:res,0);return out}
+const whDate=o=>String(o.calendarDate||o.calendar_date||o.date||o.woke||o.day||'').slice(0,10);
+const whNum=(...v)=>{for(const x of v){const n=typeof x==='object'&&x?x.avg??x.value:x;if(n!=null&&n!==''&&Number.isFinite(+n))return +n}return null};
+async function whSave(tab,upd){if(!db||!Object.keys(upd).length)return;const byM={};for(const[k,v]of Object.entries(upd)){const d=tab==='act'?v.d:k;if(!d)continue;(byM[d.slice(0,7)]||(byM[d.slice(0,7)]={}))[k]=v}
+ const key=tab==='act'?'a':'d';for(const[m,rows]of Object.entries(byM)){try{const ref=db.doc(WHC[tab]+'/'+m);const s=await ref.get();const cur=s.exists?{...((s.data()||{})[key]||{})}:{};
+  for(const[k,v]of Object.entries(rows))cur[k]={...(cur[k]||{}),...v};await ref.set({[key]:cur,bijgewerkt_op:new Date().toISOString()});WH.docs[tab][m]=true}catch(e){}}}
+async function syncGarmin(){await WHP;if(!mcp)return;const start=ymd(addD(pd(today),-35)),upd={};const put=(d,o)=>{if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const c={};for(const[k,v]of Object.entries(o))if(v!=null&&v!==''&&!(typeof v==='number'&&!Number.isFinite(v)))c[k]=v;if(Object.keys(c).length)upd[d]={...(upd[d]||{}),...c,bron:'athletedata'}};
+ for(const[d,n]of Object.entries(SLEEP))if(d>=start&&n&&n.dur)put(d,{slaap_s:n.dur,diep_s:n.deep||null,rem_s:n.rem||null,wakker_s:n.awake||null,slaapscore:n.sc});
+ const opt={cache:{staleTime:18e5,gcTime:864e5}},args={start_date:start,end_date:today,limit:60};
+ const[hv,ds]=await Promise.allSettled([mcp.callTool('athletedata','garmin_get_hrv',args,opt),mcp.callTool('athletedata','garmin_get_daily_summaries',args,opt)]);
+ if(hv.status==='fulfilled')whRows(hv.value).forEach(o=>put(whDate(o),{hrv:whNum(o.lastNightAvg,o.last_night_avg,o.hrv_avg,o.avg_ms,o.hrvValuesSummary)}));
+ if(ds.status==='fulfilled')whRows(ds.value).forEach(o=>put(whDate(o),{rhr:whNum(o.restingHeartRate,o.resting_hr,o.rhr),stappen:whNum(o.steps,o.totalSteps),stress:whNum(o.averageStressLevel,o.avg_stress,o.stress_avg),bb_max:whNum(o.bodyBatteryHighestValue,o.bodyBatteryHighest),bb_min:whNum(o.bodyBatteryLowestValue,o.bodyBatteryLowest),bb_wake:whNum(o.bodyBatteryAtWakeTime),kcal_actief:whNum(o.activeKilocalories,o.active_calories)}));
+ for(const[d,v]of Object.entries(upd))WH.her[d]={...(WH.her[d]||{}),...v};
+ const acts={};for(const r of runs)if(r.d>=start&&!WH.act[r.id])acts[r.id]={id:r.id,d:r.d,t:r.t,n:r.n,sport:'Run',sport_nl:'Hardlopen',km:r.km,s:r.s,hr:r.hr||undefined,cad:r.cad||undefined,z:r.z||undefined,bron:'app-sync'};
+ for(const[k,v]of Object.entries(acts))WH.act[k]=v;
+ await whSave('her',upd);await whSave('act',JSON.parse(JSON.stringify(acts)));if(view()==='vandaag'||view()==='rapport')render()}
+/* basislijn en herstelscore */
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;const sdev=a=>{const m=mean(a);return a.length>2?Math.sqrt(mean(a.map(x=>(x-m)**2))):null};
+function herOf(d){const h=WH.her[d]||{},s=SLEEP[d];return{hrv:h.hrv??null,rhr:h.rhr??null,slaap:(s&&s.dur)||h.slaap_s||null,sc:(s&&s.sc)??h.slaapscore??null,bb:h.bb_max??h.bb_wake??null,stress:h.stress??null}}
+function baseline(d,k,n=28){const a=[];for(let i=1;i<=n;i++){const v=herOf(ymd(addD(pd(d),-i)))[k];if(v!=null)a.push(v)}return{m:mean(a),sd:sdev(a),n:a.length}}
+function herstelScore(d){const h=herOf(d);const parts=[];const cl=x=>Math.max(0,Math.min(100,x));
+ if(h.hrv!=null){const b=baseline(d,'hrv');if(b.m&&b.sd)parts.push(['HRV',cl(55+25*(h.hrv-b.m)/b.sd)])}
+ if(h.rhr!=null){const b=baseline(d,'rhr');if(b.m&&b.sd)parts.push(['Rusthartslag',cl(55-25*(h.rhr-b.m)/Math.max(b.sd,3))])}
+ if(h.sc!=null)parts.push(['Slaap',cl(h.sc)]);else if(h.slaap)parts.push(['Slaap',cl(h.slaap/(8*3600)*100)]);
+ const c=CI[d];if(c&&c.p)parts.push(['Piekeren',[0,30,60,85][c.p]]);
+ if(!parts.length)return null;return{s:Math.round(mean(parts.map(p=>p[1]))),parts,h}}
+const herVerdict=s=>s>=70?['Zoals gepland','ok']:s>=50?['Rustig aan: houd het licht en in zone 2','']:['Rustdag of heel licht bewegen','bad'];
+function renderHerstel(){const el=$('herstelCard');if(!el)return;let d=today,hs=herstelScore(d);if(!hs){d=ymd(addD(pd(today),-1));hs=herstelScore(d)}
+ if(!hs){el.innerHTML=`<h2>Herstel vandaag</h2><p class="note">${WH.ok?'Nog geen Garmin-gegevens voor vandaag of gisteren.':'Herstelgegevens worden geladen uit je datawarehouse…'}</p>`;return}
+ const[vt,vc]=herVerdict(hs.s);const h=hs.h,bh=baseline(d,'hrv'),br=baseline(d,'rhr');const ss=sessOn(today);const pr=WH.pre[d]||WH.pre[ymd(addD(pd(d),-1))]||{};
+ const tiles=[['HRV',h.hrv!=null?Math.round(h.hrv)+' ms':'–',bh.m?'normaal '+Math.round(bh.m-(bh.sd||0))+'–'+Math.round(bh.m+(bh.sd||0)):''],['Rusthartslag',h.rhr!=null?h.rhr+' bpm':'–',br.m?'normaal ~'+Math.round(br.m):''],['Slaap',h.slaap?hm(h.slaap):'–',h.sc!=null?'score '+h.sc:''],['Body Battery',h.bb!=null?h.bb:'–','hoogste van de dag'],['Garmin-gereedheid',pr.gereed!=null?pr.gereed:'–',pr.gereed!=null?'uit Garmin':'']];
+ el.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><h2 style="margin:0">Herstel ${d===today?'vandaag':'gisteren'}</h2><span class="note" style="margin:0">bron: Garmin + je check-in</span></div>
+ <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0"><div class="kpi ${vc==='bad'?'':'red'}" style="min-width:120px"><b class="num" style="font-size:38px">${hs.s}</b><span>herstelscore (0–100)</span></div>
+ <div style="flex:1;min-width:220px"><b style="color:var(--${vc||'ink'})">${esc(vt)}</b><div class="note" style="margin:4px 0 0">${ss.length?'Gepland: '+esc(ss.map(sessTitle).join(', '))+'. ':'Geen training gepland. '}${!ss.length?'':hs.s<50?(ss.some(s=>s.type!=='rustig')?'Ruil de zware training met een rustige dag.':'Maak er een korte, heel rustige run van, of sla hem over.'):hs.s<70?'Doe de training, maar begin rustig en kijk naar je hartslag.':''}</div></div></div>
+ <div class="kpis" style="margin-bottom:0">${tiles.map(([l,v,s])=>`<div class="kpi"><b class="num">${esc(v)}</b><span>${esc(l)}${s?' · '+esc(s):''}</span></div>`).join('')}</div>
+ <p class="note" style="margin:8px 0 0">De score vergelijkt je HRV en rusthartslag met je eigen gemiddelde van de 28 dagen ervoor, en telt je slaap en piekeren mee. Eigen berekening, geen medisch advies.</p>`}
+/* ---------- weekrapport ---------- */
+let repMon=null;
+function isoWeek(s){const d=pd(s);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const y=d.getFullYear();const w1=new Date(y,0,4);return y+'-W'+String(1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7)).padStart(2,'0')}
+function weekStats(mon,M){const end=ymd(addD(pd(mon),6)),ds=[];for(let i=0;i<7;i++)ds.push(ymd(addD(pd(mon),i)));const upto=ds.filter(d=>d<=today);
+ const rs=runs.filter(r=>r.d>=mon&&r.d<=end);const pw=PLAN.find(p=>p.mon===mon);const sess=pw?pw.s:[];const st=sess.map(s=>status(s,M));
+ const other=Object.values(WH.act).filter(a=>a.d>=mon&&a.d<=end&&!/Run$/.test(a.sport||''));
+ const H=upto.map(herOf),C=upto.map(d=>CI[d]||{});const av=(a)=>{const x=a.filter(v=>v!=null);return x.length?mean(x):null};
+ return{mon,end,ds,rs,sess,st,pw,other,km:rs.reduce((a,r)=>a+r.km,0),plan:sess.reduce((a,s)=>a+s.km,0),done:st.filter(x=>x==='done').length,miss:st.filter(x=>x==='miss').length,
+  tijd:rs.reduce((a,r)=>a+r.s,0)+other.reduce((a,x)=>a+(x.s||0),0),slaap:av(H.map(h=>h.slaap)),hrv:av(H.map(h=>h.hrv)),rhr:av(H.map(h=>h.rhr)),stem:av(C.map(c=>c.m)),piek:C.filter(c=>c.p===1).length,eten:C.filter(c=>c.e===1).length,H,C,upto}}
+function renderRapport(M){if(!repMon)repMon=monday(today);const mon=repMon,W=weekStats(mon,M);const prev=[1,2,3,4].map(i=>weekStats(ymd(addD(pd(mon),-7*i)),M));
+ const pa=k=>{const x=prev.map(p=>p[k]).filter(v=>v!=null);return x.length?mean(x):null};
+ const arrow=(v,p,good)=>{if(v==null||p==null||!p)return'';const r=(v-p)/Math.abs(p);if(Math.abs(r)<.05)return'<small class="note"> = 4 wk</small>';const up=r>0;return`<small style="color:var(--${(up===good)?'ok':'bad'})"> ${up?'▲':'▼'} ${Math.round(Math.abs(r)*100)}%</small>`};
+ const f1=v=>v==null?'–':(Math.round(v*10)/10).toLocaleString('nl-NL');
+ const tiles=[['Km gelopen',kmf(W.km)+(W.plan?' / '+kmf(W.plan):''),W.end>=today?'':arrow(W.km,pa('km'),true)],[W.sess.length?'Schema gedaan':'Trainingen',W.sess.length?W.done+' / '+W.sess.length:W.rs.length+W.other.length,''],['Sporttijd',hm(W.tijd),W.end>=today?'':arrow(W.tijd,pa('tijd'),true)],['Gem. slaap',W.slaap?hm(W.slaap):'–',arrow(W.slaap,pa('slaap'),true)],['Gem. HRV',W.hrv!=null?Math.round(W.hrv)+' ms':'–',arrow(W.hrv,pa('hrv'),true)],['Gem. rusthartslag',W.rhr!=null?Math.round(W.rhr)+' bpm':'–',arrow(W.rhr,pa('rhr'),false)],['Gem. stemming',W.stem!=null?f1(W.stem)+' / 5':'–',arrow(W.stem,pa('stem'),true)]];
+ const sig=[];const bh=baseline(mon,'hrv');if(bh.m&&bh.sd){const lo=W.H.filter(h=>h.hrv!=null&&h.hrv<bh.m-bh.sd).length;if(lo>=3)sig.push(`HRV lag ${lo} dagen onder je normaal (${Math.round(bh.m)} ms). Teken van vermoeidheid of stress.`)}
+ if(W.slaap&&W.slaap<7*3600)sig.push(`Gemiddeld ${hm(W.slaap)} slaap, minder dan 7 uur.`);
+ W.sess.filter(s=>s.type==='duur'&&s.km>=14).forEach(s=>{const n=herOf(s.date).slaap;if(n&&n<6.5*3600)sig.push(`Weinig slaap (${hm(n)}) voor de lange duurloop van ${nlD(s.date)}.`)});
+ if(W.piek>=2)sig.push(`${W.piek} dagen veel gepiekerd.`);if(W.eten>=2)sig.push(`${W.eten} dagen te weinig gegeten.`);if(W.miss>=2)sig.push(`${W.miss} trainingen gemist.`);
+ if(W.plan&&W.km>W.plan*1.15)sig.push(`${Math.round((W.km/W.plan-1)*100)}% meer gelopen dan gepland. Let op je opbouw.`);
+ let pr=null;for(let i=0;i<14&&!pr;i++){const p=WH.pre[ymd(addD(pd(W.end),-i))];if(p&&p.pred_hm)pr={...p,d:ymd(addD(pd(W.end),-i))}}const tgt=parseT(G.target);const ap=prediction();
+ const nmon=ymd(addD(pd(mon),7)),nw=PLAN.find(p=>p.mon===nmon);const rap=WH.rap[isoWeek(mon)];
+ $('repTitle').textContent='Week '+isoWeek(mon).slice(6)+' · '+nlD(mon)+' t/m '+nlD(W.end)+(W.pw?' · schemaweek '+W.pw.w+(W.pw.lab?' ('+W.pw.lab+')':''):'');
+ $('repNext').disabled=mon>=monday(today);
+ $('repBody').innerHTML=`${W.end>=today?'<p class="note">Deze week loopt nog; de cijfers gaan t/m vandaag.</p>':''}
+ ${rap&&rap.tekst?`<div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Samenvatting</h3><div>${esc(rap.tekst).replace(/\n/g,'<br>')}</div><p class="note" style="margin:6px 0 0">Geschreven door Claude op ${esc(String(rap.gemaakt_op||'').slice(0,10))}</p></div>`:''}
+ <div class="kpis">${tiles.map(([l,v,a])=>`<div class="kpi"><b class="num">${esc(v)}</b>${a}<span>${esc(l)}</span></div>`).join('')}</div>
+ <div class="grid"><div class="card"><h2>Schema-trouw</h2>${W.sess.length?W.sess.map((s,i)=>`<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div><div><span class="tag t-${s.type}">${sessTitle(s)}</span> <b>${{done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag'}[W.st[i]]}</b>${M[s.key]?` <span class="note">${kmf(M[s.key].km)} km in ${fmtT(M[s.key].s)}</span>`:''}</div></div>`).join(''):'<p class="note">Geen schema voor deze week.</p>'}
+ ${W.other.length?`<p class="note">Overige sport: ${esc(W.other.map(a=>(a.sport_nl||a.sport)+' '+hm(a.s||0)).join(', '))}</p>`:''}</div>
+ <div class="card"><h2>Op weg naar ${esc(G.race||'de halve marathon')}</h2><div class="kpis" style="margin-bottom:8px"><div class="kpi red"><b class="num">${pr?fmtT(pr.pred_hm):'–'}</b><span>Garmin-voorspelling halve${pr?' ('+nlD(pr.d)+')':''}</span></div><div class="kpi"><b class="num">${esc(G.target||'–')}</b><span>doel</span></div><div class="kpi"><b class="num">${Math.max(0,Math.ceil(days(W.end,G.date)/7))}</b><span>weken te gaan</span></div></div>
+ ${pr&&tgt?`<p>${pr.pred_hm<=tgt?'De Garmin-voorspelling zit onder je doel.':'Nog '+fmtT(pr.pred_hm-tgt)+' te gaan naar je doel.'}${pr.vo2max?' VO2max '+pr.vo2max+'.':''}</p>`:''}${ap?`<p class="note">App-schatting uit je snelste run van de laatste 8 weken: ${fmtT(ap.p)}.</p>`:''}</div></div>
+ <div class="grid" style="margin-top:16px"><div class="card"><h2>Signalen</h2>${sig.length?'<ul>'+sig.map(s=>`<li>${esc(s)}</li>`).join('')+'</ul>':'<p>Geen bijzonderheden. Goed bezig.</p>'}</div>
+ <div class="card"><h2>Volgende week</h2>${nw?nw.s.map(s=>`<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div><div><span class="tag t-${s.type}">${sessTitle(s)}</span></div></div>`).join('')+`<p><b>Aandachtspunt:</b> ${esc(sig[0]?sig[0].replace(/\.$/,'')+': houd hier rekening mee.':'Houd vast wat werkt: rustig blijft rustig.')}</p>`:'<p class="note">Geen schema voor volgende week.</p>'}</div></div>
+ <p class="note" style="margin-top:12px">Bronnen: Strava, Garmin (export en athletedata), je check-ins. ${WH.meta&&WH.meta.bijgewerkt_op?'Warehouse opgebouwd op '+esc(String(WH.meta.bijgewerkt_op).slice(0,10))+'.':''}</p>`}
+
 let LASTM={};
 function render(){buildPlan();const M=match();LASTM=M;renderHeader();const v=view();
- if(v==='vandaag'){renderToday(M);renderFood()}if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='mindset')renderMindset();if(v==='doelen')fillGoals()}
+ if(v==='vandaag'){renderToday(M);renderHerstel();renderFood()}if(v==='rapport')renderRapport(M);if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='mindset')renderMindset();if(v==='doelen')fillGoals()}
 
 /* events */
 addEventListener('hashchange',render);
+$('repPrev').addEventListener('click',()=>{repMon=ymd(addD(pd(repMon||monday(today)),-7));render()});$('repNext').addEventListener('click',()=>{repMon=ymd(addD(pd(repMon||monday(today)),7));render()});$('repNow').addEventListener('click',()=>{repMon=monday(today);render()});
 document.addEventListener('click',e=>{const o=e.target.closest('[data-ov]');if(o){const k=o.dataset.ov,v=o.dataset.v;if(v)OV[k]=v;else delete OV[k];saveOV();render();return}
  const w=e.target.closest('[data-wk]');if(w){selWeek=+w.dataset.wk;render();$('weekDetail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}});
 FIELDS.forEach(f=>{const e=$('g-'+f);e&&e.addEventListener('input',()=>{G[f]=e.value;saveGoals();buildPlan();renderHeader();if(/^(kg|cut|kgdoel)$/.test(f))renderFood()})});
@@ -921,7 +1012,7 @@ $('ciNext').addEventListener('click',()=>{if(ciDay<today){ciDay=ymd(addD(pd(ciDa
 const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;const lf=LS.get('food');if(lf)Object.assign(FOOD,lf);const lm=LS.get('ms');if(lm)MS={...MS_DEF,...lm};const lc=LS.get('ci');if(lc)CI=lc;const lsl=LS.get('sleep');if(lsl)SLEEP=lsl;
 mergeRuns();render();
 (async()=>{const C=window.claude;if(!C||!C.use){setSync('Gegevens uit je Strava-database t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>. Live sync werkt in claude.ai.');$('syncBtn').disabled=true;return}
- try{db=await C.use('db')}catch{db=null}
+ try{db=await C.use('db')}catch{db=null}  loadWH();
  if(db){const timer=setTimeout(()=>{},10000);try{const[g,o,rs,fs,ms,ci]=await Promise.all([db.doc('app/goals').get(),db.doc('app/overrides').get(),db.collection('runs').get(),db.collection('food').get(),db.doc('app/mindset').get(),db.doc('app/checkins').get()]);if(ms.exists)MS={...MS_DEF,...ms.data()};if(ci.exists)CI={...(ci.data().m||{})};LS.set('ms',MS);LS.set('ci',CI);fs.docs.forEach(d=>{FOOD[d.id]={...d.data()}});clearTimeout(timer);
   if(g.exists){G={...DEF,...g.data()};delete G.cad}if(o.exists)OV={...(o.data().m||{})};rs.docs.forEach(d=>{const r=d.data();if(r&&r.id)synced[r.id]={...r}});LS.set('goals',G);LS.set('ov',OV);mergeRuns();render()}catch(e){clearTimeout(timer)}}
  let dict=null,smp=null;try{[dict,smp]=await Promise.all([C.use('dictation'),C.use('sample')])}catch{}
@@ -939,7 +1030,7 @@ mergeRuns();render();
   catch(e){$('fSaved').textContent=e&&e.code==='rate_limited'?'Even te druk, probeer het zo opnieuw.':'Schatten lukte niet.';if(e&&e.code==='not_granted')cb.hidden=true}
   finally{cb.disabled=false;cb.textContent='Bereken koolhydraten en eiwit'}})}
  try{mcp=await C.use('mcp')}catch{mcp=null}
- if(mcp){sync(false);loadSleep()}else{setSync('Live sync met Strava is hier niet beschikbaar. Gegevens t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>.');$('syncBtn').disabled=true}})();
+ if(mcp){sync(false);loadSleep().finally(syncGarmin)}else{setSync('Live sync met Strava is hier niet beschikbaar. Gegevens t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>.');$('syncBtn').disabled=true}})();
 }
 
 </script>
