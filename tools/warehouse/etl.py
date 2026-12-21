@@ -166,7 +166,15 @@ def garmin(root):
             if d:
                 pre[d].update(clean(fn(x)))
 
-    take('TrainingReadinessDTO_*', lambda x: {'gereed': x.get('score'), 'gereed_niveau': x.get('level'), 'hersteltijd_u': x.get('recoveryTime')})
+    # gereedheid: per dag het laatste record (Garmin rekent na elke activiteit opnieuw); recoveryTime is in minuten
+    last = {}
+    for x in load_list(M + '/TrainingReadinessDTO_*'):
+        d = ymd(x.get('calendarDate'))
+        if d and str(x.get('timestamp') or '') >= str((last.get(d) or {}).get('timestamp') or ''):
+            last[d] = x
+    for d, x in last.items():
+        pre[d].update(clean({'gereed': x.get('score'), 'gereed_niveau': x.get('level'),
+                             'hersteltijd_min': x.get('recoveryTime'), 'hersteltijd_ts': x.get('timestamp')}))
     take('MetricsAcuteTrainingLoad_*', lambda x: {'last_acuut': x.get('dailyTrainingLoadAcute'), 'last_chronisch': x.get('dailyTrainingLoadChronic'), 'acwr': num(x.get('dailyAcuteChronicWorkloadRatio')), 'acwr_status': x.get('acwrStatus')})
     take('RunRacePredictions_*', lambda x: {'pred_5k': x.get('raceTime5K'), 'pred_10k': x.get('raceTime10K'), 'pred_hm': x.get('raceTimeHalf'), 'pred_m': x.get('raceTimeMarathon')})
     take('MetricsMaxMetData_*', lambda x: {'vo2max': num(x.get('vo2MaxValue'))} if x.get('sport') == 'RUNNING' else {})
