@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halve marathon coach</title>
+<meta name="claude:search" content="Een persoonlijke hardloop-app voor de training naar een halve marathon. Je ziet een aftelklok, het trainingsschema per week met wat al gelopen is, hartslagzones, doelen en vergelijkingen tussen jaren en losse runs. Nieuwe runs komen via een Strava-koppeling binnen. Lijkt op een trainingslogboek of coach-app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--ink:light-dark(#17181b,#eeeeec);--mut:light-dark(#62656c,#a2a5ab);--line:light-dark(#e4e4e2,#2b2d31);--card:light-dark(#f5f5f3,#1b1c1f);--red:#c8402a;--redd:light-dark(#a8311e,#e0634c);--lime:light-dark(#3f7d00,#b6ef3c);--z1:#9aa3ad;--z2:#3d8fd6;--z3:#f2b233;--z4:#e2672c;--z5:#b3261e;--ok:light-dark(#2f7a12,#8fd65a);--bad:light-dark(#b3261e,#ff7b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:30px;margin:0 0 12px}h3{font-size:21px;margin:0 0 8px}
+a{color:var(--redd)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+header{background:var(--red);color:#fff;background-image:repeating-linear-gradient(90deg,transparent 0 calc(16.66% - 2px),rgba(255,255,255,.16) calc(16.66% - 2px) 16.66%)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;padding:26px 0 22px;align-items:end}
+.kick{font-weight:600;opacity:.92;font-size:15px}
+.big{font-size:clamp(64px,12vw,128px);line-height:.9}
+.big small{font-size:.32em;font-weight:700;margin-left:8px}
+.hero-sub{font-size:19px;font-weight:500;margin-top:6px}
+.bib{background:#fff;color:#17181b;border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.bib div span{display:block;font-size:13px;color:#62656c}
+.bib .num{font-size:30px}
+nav{display:flex;gap:6px;padding:0 0 12px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;font-weight:600;padding:10px 14px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center;background:rgba(0,0,0,.14)}
+nav a[aria-current=page]{background:#fff;color:var(--red)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.sync{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;font-size:14px;color:var(--mut);border-bottom:1px solid var(--line)}
+.sync b{color:var(--ink)}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.55;cursor:default}
+main{padding:22px 0 60px}
+section.view{display:none}section.view.on{display:block}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.card{background:var(--card);border-radius:12px;padding:16px}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));margin-bottom:22px}
+.kpi{border-top:4px solid var(--ink);padding-top:8px}
+.kpi.red{border-color:var(--red)}
+.kpi .num{font-size:40px}
+.kpi span{display:block;font-size:14px;color:var(--mut)}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.sess{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+.sess:last-child{border-bottom:0}
+.day{font-family:"Barlow Condensed";font-weight:700;font-size:20px;line-height:1.1}
+.day small{display:block;font:500 13px Barlow;color:var(--mut)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:5px;color:#fff;margin-right:6px}
+.t-rustig{background:#3d8fd6}.t-duur{background:#2a6aa8}.t-interval{background:#b3261e}.t-tempo{background:#e2672c}.t-racetempo{background:#c8402a}.t-test{background:#6b2fb3}.t-race{background:#17181b}
+.st{font-size:13px;font-weight:700;padding:3px 8px;border-radius:5px;white-space:nowrap}
+.st.done{background:light-dark(#e3f3d8,#1f3315);color:var(--ok)}.st.miss{background:light-dark(#fbe3e0,#3a1a17);color:var(--bad)}.st.plan{background:var(--line);color:var(--mut)}.st.today{background:var(--red);color:#fff}
+.act{font-size:14px;color:var(--mut);margin-top:4px}
+.chk{display:inline-block;font-size:13px;margin-right:8px}
+.chk.y{color:var(--ok)}.chk.n{color:var(--bad)}
+.weeks{display:grid;gap:10px}
+.wk{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--card);cursor:pointer;border:2px solid transparent;text-align:left;width:100%;font:inherit;color:inherit}
+.wk.cur{border-color:var(--red)}
+.wk .chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;opacity:.35}
+.chip.d{opacity:1}.chip.m{opacity:1;background:var(--line)!important;color:var(--bad)}
+.phase{margin:18px 0 6px;font-weight:700;color:var(--mut)}
+.detail{margin-top:18px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+svg text{fill:var(--mut);font:12px Barlow,sans-serif}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input,select,textarea{font:16px Barlow,sans-serif;width:100%;min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:150px;line-height:1.5}
+.form{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.goal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.goal .bar{grid-column:1/-1}
+.goal b{font-size:17px}
+.note{font-size:13px;color:var(--mut)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.cmp{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
+.cmp .bar{height:10px}
+.saved{color:var(--ok);font-weight:600;font-size:14px}
+@media(max-width:760px){.top{grid-template-columns:1fr}.wk{grid-template-columns:84px minmax(0,1fr);}.wk .tot{grid-column:1/-1}.sess{grid-template-columns:58px minmax(0,1fr)}.sess .st{grid-column:2;justify-self:start}.cmp{grid-template-columns:90px 1fr 1fr}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <div class="kick" id="raceName">Halve marathon · zondag 11 april 2027</div>
+    <h1 class="big num" id="countdown">–<small>dagen</small></h1>
+    <div class="hero-sub" id="heroSub">Doel onder 1:45:00</div>
+   </div>
+   <div class="bib" aria-label="Kerncijfers">
+    <div><span>Doeltempo</span><b class="num" id="bPace">4:58</b></div>
+    <div><span>Voorspelling nu</span><b class="num" id="bPred">–</b></div>
+    <div><span>Week van schema</span><b class="num" id="bWeek">–</b></div>
+    <div><span>Km deze week</span><b class="num" id="bKm">–</b></div>
+   </div>
+  </div>
+  <nav aria-label="Onderdelen">
+   <a href="#vandaag">Vandaag</a><a href="#schema">Schema</a><a href="#trends">Trends</a><a href="#hartslag">Hartslag</a><a href="#vergelijk">Vergelijken</a><a href="#doelen">Doelen</a>
+  </nav>
+ </div>
+</header>
+<div class="wrap">
+ <div class="sync" role="status">
+  <span id="syncText">Gegevens uit je Strava-database t/m <b id="lastDate">–</b>.</span>
+  <button id="syncBtn" class="pri" type="button">Sync met Strava</button>
+ </div>
+</div>
+<main class="wrap">
+ <section class="view" id="v-vandaag">
+  <div class="kpis" id="todayKpis"></div>
+  <div class="grid">
+   <div class="card"><h2 id="weekTitle">Deze week</h2><div id="weekSess"></div></div>
+   <div class="card"><h2>Doelen in één oogopslag</h2><div id="goalList"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h2>Laatste runs</h2><div class="scroll"><table class="stack" id="lastRuns"></table></div></div>
+ </section>
+
+ <section class="view" id="v-schema">
+  <h2>16 weken naar 11 april</h2>
+  <p class="note">Gekleurd blokje = gelopen, rood kruisje = gemist, doorzichtig = nog te gaan. Klik op een week voor de trainingen, tempo's en hartslag. Je kunt elke training ook zelf afvinken of overslaan.</p>
+  <div class="legend"><span><i style="background:#3d8fd6"></i>Rustig</span><span><i style="background:#2a6aa8"></i>Duurloop</span><span><i style="background:#b3261e"></i>Interval</span><span><i style="background:#e2672c"></i>Tempo</span><span><i style="background:#c8402a"></i>Racetempo</span><span><i style="background:#6b2fb3"></i>Test</span><span><i style="background:#17181b"></i>Wedstrijd</span></div>
+  <div class="weeks" id="weeks"></div>
+  <div class="card detail" id="weekDetail"></div>
+ </section>
+
+ <section class="view" id="v-trends">
+  <h2>Kilometers en hartslag per periode</h2>
+  <div class="form" style="margin-bottom:14px">
+   <div><label for="per">Periode</label><select id="per"><option value="w">Per week</option><option value="m" selected>Per maand</option><option value="y">Per jaar</option></select></div>
+   <div><label for="rng">Vanaf</label><select id="rng"><option value="2024-01-01">2024</option><option value="2025-01-01">2025</option><option value="2026-01-01" selected>2026</option><option value="2026-09-01">Laatste maanden</option></select></div>
+   <div><label for="fut">Doelen vooruit tonen</label><select id="fut"><option value="1" selected>Ja, schema tot 11 april</option><option value="0">Nee</option></select></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--red)"></i>Gelopen km</span><span><i style="background:light-dark(#d9d9d6,#3a3c41)"></i>Doel-km uit schema</span><span><i style="background:var(--z2)"></i>Gem. hartslag (rechter as)</span></div>
+  <div class="card"><svg id="trendChart" width="100%" height="320" role="img" aria-label="Kilometers en hartslag per periode"></svg></div>
+  <div class="card" style="margin-top:16px"><div class="scroll"><table id="trendTable"></table></div></div>
+ </section>
+
+ <section class="view" id="v-hartslag">
+  <h2>Hartslag: loop je rustig echt rustig?</h2>
+  <div class="kpis" id="hrKpis"></div>
+  <div class="card"><h3>Tijd per zone per week (laatste 20 weken)</h3>
+   <div class="legend"><span><i style="background:var(--z1)"></i>Z1</span><span><i style="background:var(--z2)"></i>Z2 rustig</span><span><i style="background:var(--z3)"></i>Z3 middengebied</span><span><i style="background:var(--z4)"></i>Z4</span><span><i style="background:var(--z5)"></i>Z5</span></div>
+   <svg id="zoneChart" width="100%" height="240" role="img" aria-label="Tijd per hartslagzone per week"></svg>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Efficiëntie: meters per hartslag bij rustige buitenruns</h3>
+   <p class="note">Hoe hoger, hoe meer meters je loopt per hartslag. Stijgt de lijn, dan wordt je aerobe motor beter. Alleen runs onder 155 bpm, zonder loopband.</p>
+   <svg id="effChart" width="100%" height="240" role="img" aria-label="Meters per hartslag over tijd"></svg>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Jouw zones</h3><div id="zoneTable"></div></div>
+ </section>
+
+ <section class="view" id="v-vergelijk">
+  <h2>Opbouw naar je hoofdwedstrijd, jaar tegen jaar</h2>
+  <p class="note">Opgetelde kilometers in de 16 weken voor elke hoofdwedstrijd. 2027 toont het schema en wat je tot nu toe liep.</p>
+  <div class="legend" id="cumLegend"></div>
+  <div class="card"><svg id="cumChart" width="100%" height="300" role="img" aria-label="Opgetelde kilometers voor de hoofdwedstrijd per jaar"></svg></div>
+  <div class="card" style="margin-top:16px"><h3>Per jaar</h3><div class="scroll"><table id="yearTable"></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>Records: ooit, 2026 en je doel</h3><div class="scroll"><table class="stack" id="recTable"></table></div></div>
+  <div class="card" style="margin-top:16px"><h3>Twee runs naast elkaar</h3>
+   <div class="vs"><div><label for="runA">Run A</label><select id="runA"></select></div><div><label for="runB">Run B</label><select id="runB"></select></div></div>
+   <div id="runCmp" style="margin-top:12px"></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-doelen">
+  <h2>Mijn intenties en doelen</h2>
+  <p class="note">Ingevuld vanuit je trainingsschema. Pas aan wat niet klopt; alles wordt meteen opgeslagen en de hele app rekent ermee.</p>
+  <div class="card">
+   <label for="g-int">Waarom ik dit doe en wat ik wil bereiken</label>
+   <textarea id="g-int"></textarea>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Wedstrijden en tijden</h3>
+   <div class="form">
+    <div><label for="g-race">Hoofdwedstrijd</label><input id="g-race"></div>
+    <div><label for="g-date">Datum</label><input id="g-date" type="date"></div>
+    <div><label for="g-target">Doeltijd (u:mm:ss)</label><input id="g-target" inputmode="numeric"></div>
+    <div><label for="g-tune">Tussenwedstrijd</label><input id="g-tune"></div>
+    <div><label for="g-tdate">Datum tussenwedstrijd</label><input id="g-tdate" type="date"></div>
+    <div><label for="g-ttarget">Doeltijd 10 mijl</label><input id="g-ttarget" inputmode="numeric"></div>
+    <div><label for="g-5k">Doel 5 km-test (14 feb)</label><input id="g-5k" inputmode="numeric"></div>
+   </div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3>Trainingsgewoontes</h3>
+   <div class="form">
+    <div><label for="g-runs">Runs per week</label><input id="g-runs" type="number" min="1" max="7"></div>
+    <div><label for="g-easy">Rustig: hartslag onder (bpm)</label><input id="g-easy" type="number"></div>
+    <div><label for="g-easyshare">Aandeel rustige km (%)</label><input id="g-easyshare" type="number" min="50" max="100"></div>
+    <div><label for="g-cad">Cadans-doel (spm)</label><input id="g-cad" type="number"></div>
+    <div><label for="g-str">Krachttrainingen per week</label><input id="g-str" type="number" min="0" max="7"></div>
+    <div><label for="g-max">Max hartslag (bpm)</label><input id="g-max" type="number"></div>
+   </div>
+   <p class="note">Je zones rekenen we uit je max hartslag. Strava schat je max nu op leeftijd (zones tot 122 / 151 / 166 / 181). Weet je je echte max, bijvoorbeeld na de 10 mijl, vul hem dan in.</p>
+  </div>
+  <p><button type="button" id="resetGoals">Terug naar schema-doelen</button> <span class="saved" id="savedMsg" aria-live="polite"></span></p>
+ </section>
+</main>
+<script type="application/json" id="runs">[{"id":"6401313691","d":"2021-12-19","t":"09:25","n":"Ochtendloop","km":5.2,"s":1894,"el":8.1,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"7411939677","d":"2022-07-04","t":"06:49","n":"Eerste op vakantie","km":5.97,"s":1780,"el":24.2,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"7417873796","d":"2022-07-05","t":"07:07","n":"Ochtendloop","km":5.84,"s":2037,"el":17.7,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"7428438871","d":"2022-07-07","t":"07:56","n":"Ochtendloop","km":5.01,"s":1669,"el":0,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"7438515161","d":"2022-07-09","t":"07:45","n":"Correctie vorige","km":5.9,"s":1950,"el":0,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"7449551389","d":"2022-07-11","t":"07:50","n":"Ochtendloop","km":6.63,"s":2170,"el":7.4,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"7460502362","d":"2022-07-13","t":"07:43","n":"Ochtendloop","km":6.71,"s":2408,"el":9.6,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9591838860","d":"2023-08-06","t":"09:55","n":"Ochtendloop","km":2.41,"s":1534,"el":0,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9613654781","d":"2023-08-09","t":"15:59","n":"Middagloop","km":8.37,"s":3303,"el":21.1,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9626915171","d":"2023-08-11","t":"16:10","n":"Namiddagloop","km":7.38,"s":2793,"el":21.4,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9652725033","d":"2023-08-15","t":"14:51","n":"Namiddagloop","km":11.69,"s":4403,"el":39.5,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9800176641","d":"2023-09-07","t":"09:34","n":"Ochtendloop","km":5.03,"s":1724,"el":7.6,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9840675834","d":"2023-09-13","t":"13:25","n":"Namiddagloop","km":6.33,"s":2162,"el":4.9,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9853578289","d":"2023-09-15","t":"13:13","n":"Namiddagloop","km":12.01,"s":3866,"el":35.4,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9874449836","d":"2023-09-18","t":"18:25","n":"Avondloop","km":4.28,"s":1279,"el":13.3,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9912896939","d":"2023-09-24","t":"16:13","n":"Avondloop","km":3.1,"s":1080,"el":0,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9913236603","d":"2023-09-24","t":"18:14","n":"Avondloop","km":6.89,"s":2393,"el":25.1,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9986963658","d":"2023-10-06","t":"13:31","n":"Namiddagloop","km":3.99,"s":1409,"el":21.3,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"9999995521","d":"2023-10-08","t":"14:02","n":"Namiddagloop","km":4.73,"s":1458,"el":21.6,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"10512004629","d":"2024-01-07","t":"12:50","n":"Dominicaanse Republiek","km":5.3,"s":3000,"el":0,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"10518398206","d":"2024-01-08","t":"15:15","n":"Namiddagloop","km":12.3,"s":5215,"el":37.3,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"10538086549","d":"2024-01-11","t":"16:20","n":"Namiddagloop","km":8.04,"s":3401,"el":22.8,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"10556028516","d":"2024-01-14","t":"11:52","n":"Middagloop","km":8.51,"s":3071,"el":10.4,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"10586837449","d":"2024-01-19","t":"08:23","n":"Ochtendloop","km":12.11,"s":5047,"el":33.8,"cad":null,"re":157,"hr":158,"mx":168,"z":[0,0,84.1,0,0],"tm":0},{"id":"10627136938","d":"2024-01-25","t":"15:08","n":"Namiddagloop","km":10.35,"s":3984,"el":3.6,"cad":161.5,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"10633139277","d":"2024-01-26","t":"14:06","n":"Namiddagloop","km":10.37,"s":3489,"el":16.4,"cad":null,"re":128,"hr":163,"mx":178,"z":[0,0,58.1,0,0],"tm":0},{"id":"10640004162","d":"2024-01-27","t":"14:59","n":"Namiddagloop","km":5.02,"s":1523,"el":8.5,"cad":null,"re":68,"hr":167,"mx":179,"z":[0,0,0,25.4,0],"tm":0},{"id":"10681327722","d":"2024-02-02","t":"14:57","n":"Namiddagloop","km":15.02,"s":5987,"el":50.9,"cad":null,"re":91,"hr":144,"mx":159,"z":[0,99.8,0,0,0],"tm":0},{"id":"10726797743","d":"2024-02-09","t":"12:03","n":"Namiddagloop","km":7.5,"s":2400,"el":0,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"10732137575","d":"2024-02-10","t":"09:03","n":"Ochtendloop","km":17.29,"s":7214,"el":51.6,"cad":null,"re":107,"hr":144,"mx":167,"z":[0,120.2,0,0,0],"tm":0},{"id":"10747521855","d":"2024-02-12","t":"16:03","n":"Namiddagloop","km":10.01,"s":3133,"el":22,"cad":null,"re":107,"hr":162,"mx":168,"z":[0,0,52.2,0,0],"tm":0},{"id":"10773499832","d":"2024-02-16","t":"14:14","n":"Namiddagloop","km":15.01,"s":5932,"el":29,"cad":null,"re":134,"hr":150,"mx":166,"z":[0,98.9,0,0,0],"tm":0},{"id":"10807114419","d":"2024-02-21","t":"13:27","n":"Namiddagloop","km":5.01,"s":1467,"el":8.4,"cad":null,"re":46,"hr":159,"mx":173,"z":[0,0,24.4,0,0],"tm":0},{"id":"10825180385","d":"2024-02-24","t":"08:22","n":"Ochtendloop","km":21.24,"s":8458,"el":34.6,"cad":null,"re":190,"hr":150,"mx":167,"z":[0,141,0,0,0],"tm":0},{"id":"10910762116","d":"2024-03-07","t":"17:23","n":"Namiddagloop","km":5.06,"s":1799,"el":12,"cad":null,"re":45,"hr":152,"mx":171,"z":[0,0,30,0,0],"tm":0},{"id":"10922847570","d":"2024-03-09","t":"13:46","n":"Namiddagloop","km":5.17,"s":1480,"el":35.2,"cad":null,"re":24,"hr":145,"mx":175,"z":[0,24.7,0,0,0],"tm":0},{"id":"10944228841","d":"2024-03-12","t":"16:47","n":"Namiddagloop","km":10.01,"s":3091,"el":72.5,"cad":null,"re":156,"hr":170,"mx":182,"z":[0,0,0,51.5,0],"tm":0},{"id":"10965221816","d":"2024-03-15","t":"14:47","n":"Namiddagloop","km":15.01,"s":5315,"el":111.3,"cad":null,"re":158,"hr":156,"mx":178,"z":[0,0,88.6,0,0],"tm":0},{"id":"10986525254","d":"2024-03-18","t":"15:54","n":"Namiddagloop","km":10.04,"s":3521,"el":73.8,"cad":null,"re":100,"hr":156,"mx":171,"z":[0,0,58.7,0,0],"tm":0},{"id":"11026696470","d":"2024-03-24","t":"11:29","n":"Middagloop","km":2.32,"s":936,"el":0,"cad":null,"re":18,"hr":149,"mx":166,"z":[0,15.6,0,0,0],"tm":0},{"id":"11027730978","d":"2024-03-24","t":"12:00","n":"Haaksbergse Engelse Mijlenloop","km":16.21,"s":5058,"el":17.9,"cad":null,"re":251,"hr":170,"mx":183,"z":[0,0,0,84.3,0],"tm":0},{"id":"15407402351","d":"2024-03-27","t":"07:43","n":"Ochtendloop","km":3.94,"s":2568,"el":0,"cad":null,"re":23,"hr":142,"mx":160,"z":[0,22.3,0,0,0],"tm":0},{"id":"11098335678","d":"2024-04-03","t":"16:23","n":"Namiddagloop","km":7.51,"s":2621,"el":31.4,"cad":null,"re":98,"hr":162,"mx":180,"z":[0,0,43.7,0,0],"tm":0},{"id":"11112243795","d":"2024-04-05","t":"16:36","n":"Namiddagloop","km":5.01,"s":1434,"el":5.2,"cad":null,"re":87,"hr":178,"mx":190,"z":[0,0,0,23.9,0],"tm":0},{"id":"11118653606","d":"2024-04-06","t":"13:28","n":"Namiddagloop","km":10.1,"s":3825,"el":18.5,"cad":null,"re":92,"hr":151,"mx":163,"z":[0,63.8,0,0,0],"tm":0},{"id":"11125768796","d":"2024-04-07","t":"11:12","n":"Middagloop","km":15.2,"s":5883,"el":23.4,"cad":null,"re":74,"hr":141,"mx":156,"z":[0,98,0,0,0],"tm":0},{"id":"11165381001","d":"2024-04-10","t":"16:06","n":"Namiddagloop","km":10.08,"s":3880,"el":10.6,"cad":null,"re":87,"hr":150,"mx":167,"z":[0,64.7,0,0,0],"tm":0},{"id":"11166114118","d":"2024-04-12","t":"18:47","n":"Avondloop","km":10.11,"s":3470,"el":17.1,"cad":null,"re":89,"hr":154,"mx":173,"z":[0,0,57.8,0,0],"tm":0},{"id":"11177275673","d":"2024-04-14","t":"08:46","n":"Ochtendloop","km":10.68,"s":3504,"el":19.2,"cad":null,"re":78,"hr":150,"mx":175,"z":[0,58.4,0,0,0],"tm":0},{"id":"11207470976","d":"2024-04-18","t":"07:18","n":"Ochtendloop","km":5.17,"s":1841,"el":12.3,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"11230166941","d":"2024-04-21","t":"10:02","n":"Ochtendloop","km":21.19,"s":6579,"el":67.5,"cad":null,"re":387,"hr":176,"mx":192,"z":[0,0,0,109.7,0],"tm":0},{"id":"11267677685","d":"2024-04-26","t":"13:06","n":"Namiddagloop","km":8.94,"s":3024,"el":18.8,"cad":null,"re":77,"hr":153,"mx":170,"z":[0,0,50.4,0,0],"tm":0},{"id":"11277451796","d":"2024-04-27","t":"18:58","n":"Avondloop","km":4,"s":1420,"el":0,"cad":null,"re":14,"hr":137,"mx":160,"z":[0,23.7,0,0,0],"tm":0},{"id":"11277827128","d":"2024-04-27","t":"19:58","n":"Avondloop","km":4.03,"s":1421,"el":3.8,"cad":null,"re":38,"hr":155,"mx":164,"z":[0,0,23.7,0,0],"tm":0},{"id":"11290872105","d":"2024-04-29","t":"15:41","n":"Namiddagloop","km":3.97,"s":1237,"el":0,"cad":null,"re":34,"hr":154,"mx":179,"z":[0,0,20.6,0,0],"tm":0},{"id":"11291313664","d":"2024-04-29","t":"16:47","n":"Namiddagloop","km":3.86,"s":1220,"el":3.8,"cad":null,"re":39,"hr":160,"mx":177,"z":[0,0,20.3,0,0],"tm":0},{"id":"11353318612","d":"2024-05-07","t":"16:27","n":"Namiddagloop","km":4.44,"s":1529,"el":4.1,"cad":null,"re":30,"hr":148,"mx":166,"z":[0,25.5,0,0,0],"tm":0},{"id":"11353586706","d":"2024-05-07","t":"17:08","n":"Namiddagloop","km":3.98,"s":1398,"el":3.9,"cad":null,"re":44,"hr":159,"mx":172,"z":[0,0,23.3,0,0],"tm":0},{"id":"11369686004","d":"2024-05-09","t":"15:23","n":"Namiddagloop","km":10.04,"s":3553,"el":31.2,"cad":null,"re":90,"hr":154,"mx":172,"z":[0,0,59.2,0,0],"tm":0},{"id":"11379017288","d":"2024-05-10","t":"19:22","n":"Avondloop","km":4.07,"s":1498,"el":9.3,"cad":null,"re":17,"hr":140,"mx":156,"z":[0,25,0,0,0],"tm":0},{"id":"11500017034","d":"2024-05-15","t":"12:01","n":"Middagloop","km":7.81,"s":3036,"el":20.8,"cad":null,"re":80,"hr":154,"mx":171,"z":[0,0,50.6,0,0],"tm":0},{"id":"11500294735","d":"2024-05-26","t":"11:50","n":"Middagloop","km":4.02,"s":1493,"el":0,"cad":null,"re":34,"hr":151,"mx":167,"z":[0,24.9,0,0,0],"tm":0},{"id":"11501122139","d":"2024-05-26","t":"13:10","n":"Namiddagloop","km":4,"s":1496,"el":3.8,"cad":null,"re":47,"hr":160,"mx":169,"z":[0,0,24.9,0,0],"tm":0},{"id":"11516476714","d":"2024-05-28","t":"13:40","n":"Namiddagloop","km":4,"s":1402,"el":0,"cad":null,"re":52,"hr":162,"mx":179,"z":[0,0,23.4,0,0],"tm":0},{"id":"11516477980","d":"2024-05-28","t":"14:33","n":"Namiddagloop","km":4,"s":1541,"el":3.8,"cad":null,"re":63,"hr":165,"mx":176,"z":[0,0,25.7,0,0],"tm":0},{"id":"11572840278","d":"2024-06-04","t":"18:45","n":"Avondloop","km":3.99,"s":1481,"el":0,"cad":null,"re":22,"hr":144,"mx":161,"z":[0,24.7,0,0,0],"tm":0},{"id":"11573496224","d":"2024-06-04","t":"19:46","n":"Avondloop","km":4.15,"s":1573,"el":3.8,"cad":null,"re":43,"hr":156,"mx":173,"z":[0,0,26.2,0,0],"tm":0},{"id":"11635467733","d":"2024-06-12","t":"15:50","n":"Namiddagloop","km":4.31,"s":1496,"el":0,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"11635735544","d":"2024-06-12","t":"16:45","n":"Namiddagloop","km":4.04,"s":1433,"el":3.9,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"11678960092","d":"2024-06-18","t":"09:27","n":"Ochtendloop","km":5.03,"s":1708,"el":4.8,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"11696110888","d":"2024-06-20","t":"12:11","n":"Middagloop","km":5.08,"s":1882,"el":4.9,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"11705915830","d":"2024-06-21","t":"18:07","n":"Avondloop","km":5.35,"s":2007,"el":11,"cad":null,"re":28,"hr":143,"mx":162,"z":[0,33.5,0,0,0],"tm":0},{"id":"11718768036","d":"2024-06-23","t":"11:46","n":"Middagloop","km":10.64,"s":3752,"el":16.9,"cad":null,"re":100,"hr":155,"mx":183,"z":[0,0,62.5,0,0],"tm":0},{"id":"11726546199","d":"2024-06-24","t":"12:41","n":"Middagloop","km":5.03,"s":1872,"el":18.2,"cad":null,"re":55,"hr":157,"mx":171,"z":[0,0,31.2,0,0],"tm":0},{"id":"11746030114","d":"2024-06-26","t":"19:14","n":"Avondloop","km":5.13,"s":1883,"el":12.5,"cad":null,"re":62,"hr":159,"mx":183,"z":[0,0,31.4,0,0],"tm":0},{"id":"11766448797","d":"2024-06-29","t":"12:39","n":"Middagloop","km":10.12,"s":3756,"el":26.5,"cad":null,"re":93,"hr":153,"mx":172,"z":[0,0,62.6,0,0],"tm":0},{"id":"11847743488","d":"2024-07-09","t":"18:48","n":"Avondloop","km":5.03,"s":1865,"el":13.8,"cad":null,"re":96,"hr":171,"mx":185,"z":[0,0,0,31.1,0],"tm":0},{"id":"11932959143","d":"2024-07-20","t":"07:51","n":"Ochtendloop","km":10.12,"s":4159,"el":18.3,"cad":null,"re":82,"hr":147,"mx":178,"z":[0,69.3,0,0,0],"tm":0},{"id":"11940828456","d":"2024-07-21","t":"07:54","n":"Ochtendloop","km":10.06,"s":4165,"el":22.3,"cad":null,"re":41,"hr":138,"mx":171,"z":[0,69.4,0,0,0],"tm":0},{"id":"12012122581","d":"2024-07-29","t":"19:05","n":"Avondloop","km":8.18,"s":3270,"el":9.2,"cad":null,"re":66,"hr":148,"mx":164,"z":[0,54.5,0,0,0],"tm":0},{"id":"12111837941","d":"2024-08-10","t":"13:35","n":"5km niet opgelagen","km":5,"s":1800,"el":0,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"12111797006","d":"2024-08-10","t":"15:52","n":"Namiddagloop","km":5.07,"s":1860,"el":11.8,"cad":null,"re":59,"hr":158,"mx":178,"z":[0,0,31,0,0],"tm":0},{"id":"12167421908","d":"2024-08-17","t":"06:10","n":"Ochtendloop","km":1.81,"s":1012,"el":0,"cad":null,"re":13,"hr":138,"mx":153,"z":[0,16.9,0,0,0],"tm":1},{"id":"12230580691","d":"2024-08-24","t":"16:02","n":"Namiddagloop","km":4.39,"s":1760,"el":19.2,"cad":null,"re":20,"hr":139,"mx":157,"z":[0,29.3,0,0,0],"tm":0},{"id":"12230874299","d":"2024-08-24","t":"16:35","n":"Namiddagloop","km":4.32,"s":1612,"el":0,"cad":null,"re":42,"hr":153,"mx":169,"z":[0,0,26.9,0,0],"tm":0},{"id":"12329973799","d":"2024-09-05","t":"07:09","n":"Ochtendloop","km":5.05,"s":1901,"el":15.8,"cad":null,"re":51,"hr":155,"mx":179,"z":[0,0,31.7,0,0],"tm":0},{"id":"15407394276","d":"2024-09-08","t":"13:14","n":"Namiddagloop","km":4.36,"s":1527,"el":9.4,"cad":null,"re":39,"hr":153,"mx":172,"z":[0,0,25.4,0,0],"tm":0},{"id":"14728200845","d":"2025-06-08","t":"07:07","n":"Ochtendloop","km":5.02,"s":2005,"el":23,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"15013009330","d":"2025-07-05","t":"11:37","n":"Middagloop","km":5.93,"s":2397,"el":12.9,"cad":null,"re":21,"hr":140,"mx":172,"z":[0,40,0,0,0],"tm":0},{"id":"15408403571","d":"2025-08-10","t":"11:07","n":"Middagloop","km":8.88,"s":3774,"el":17.6,"cad":null,"re":68,"hr":146,"mx":169,"z":[0,62.9,0,0,0],"tm":0},{"id":"15463220599","d":"2025-08-15","t":"06:19","n":"Ochtendloop","km":5.06,"s":2048,"el":15.3,"cad":null,"re":28,"hr":142,"mx":167,"z":[0,34.1,0,0,0],"tm":0},{"id":"15474497461","d":"2025-08-16","t":"07:51","n":"Ochtendloop","km":10.48,"s":4344,"el":25.5,"cad":null,"re":75,"hr":144,"mx":162,"z":[0,72.4,0,0,0],"tm":0},{"id":"15512670316","d":"2025-08-19","t":"14:39","n":"Namiddagloop","km":8.29,"s":3220,"el":16.7,"cad":null,"re":110,"hr":159,"mx":186,"z":[0,0,53.7,0,0],"tm":0},{"id":"15556882051","d":"2025-08-23","t":"11:55","n":"Middagloop","km":8.89,"s":3149,"el":14.7,"cad":null,"re":51,"hr":145,"mx":175,"z":[0,52.5,0,0,0],"tm":0},{"id":"15600700108","d":"2025-08-27","t":"07:05","n":"Ochtendloop","km":5.54,"s":2217,"el":12.3,"cad":null,"re":47,"hr":149,"mx":171,"z":[0,37,0,0,0],"tm":0},{"id":"15623273474","d":"2025-08-29","t":"07:15","n":"Ochtendloop","km":4.16,"s":1582,"el":55.3,"cad":null,"re":null,"hr":null,"mx":null,"z":null,"tm":0},{"id":"15713370744","d":"2025-09-06","t":"08:46","n":"Ochtendloop","km":12.52,"s":4867,"el":21.2,"cad":null,"re":130,"hr":153,"mx":176,"z":[0,0,81.1,0,0],"tm":0},{"id":"15742785693","d":"2025-09-08","t":"19:11","n":"Avondloop","km":5.37,"s":1781,"el":15.4,"cad":null,"re":61,"hr":160,"mx":182,"z":[0,0,29.7,0,0],"tm":0},{"id":"15884545570","d":"2025-09-21","t":"08:06","n":"Ochtendloop","km":21.98,"s":8344,"el":57.5,"cad":null,"re":182,"hr":150,"mx":182,"z":[0,139.1,0,0,0],"tm":0},{"id":"16102145405","d":"2025-10-11","t":"08:18","n":"Ochtendloop","km":5.36,"s":1686,"el":3.3,"cad":null,"re":61,"hr":160,"mx":183,"z":[0,0,28.1,0,0],"tm":0},{"id":"16102146661","d":"2025-10-11","t":"08:50","n":"Ochtendloop","km":2.51,"s":952,"el":8.9,"cad":null,"re":31,"hr":159,"mx":178,"z":[0,0,15.9,0,0],"tm":0},{"id":"16102146975","d":"2025-10-11","t":"09:07","n":"Ochtendloop","km":1.51,"s":563,"el":5.5,"cad":null,"re":21,"hr":161,"mx":185,"z":[0,0,9.5,0,0],"tm":0},{"id":"16102147365","d":"2025-10-11","t":"09:17","n":"Ochtendloop","km":0.5,"s":159,"el":2.9,"cad":null,"re":3,"hr":144,"mx":166,"z":[0,2.6,0,0,0],"tm":0},{"id":"16118288453","d":"2025-10-12","t":"16:19","n":"Afternoon Run","km":3.51,"s":1237,"el":9,"cad":169,"re":20,"hr":145,"mx":173,"z":[0,20.6,0,0,0],"tm":0},{"id":"16250703335","d":"2025-10-25","t":"13:20","n":"Namiddagloop","km":6.24,"s":2287,"el":11.1,"cad":null,"re":41,"hr":147,"mx":172,"z":[0,38.1,0,0,0],"tm":0},{"id":"16330681422","d":"2025-11-02","t":"12:03","n":"Lunch Run","km":6.2,"s":2295,"el":16,"cad":164.6,"re":31,"hr":142,"mx":164,"z":[0,38.2,0,0,0],"tm":0},{"id":"16402904282","d":"2025-11-09","t":"11:00","n":"Lunch Run","km":10.07,"s":3761,"el":24,"cad":162.1,"re":78,"hr":148,"mx":184,"z":[0,62.7,0,0,0],"tm":0},{"id":"16474233323","d":"2025-11-16","t":"11:00","n":"Bommelasloop","km":15.88,"s":5153,"el":15,"cad":166.9,"re":287,"hr":172,"mx":187,"z":[0,0,0,85.9,0],"tm":0},{"id":"16542430741","d":"2025-11-23","t":"12:12","n":"Lunch Run","km":5.04,"s":1659,"el":0,"cad":169.7,"re":39,"hr":149,"mx":190,"z":[0,27.6,0,0,0],"tm":0},{"id":"16596907200","d":"2025-11-29","t":"07:10","n":"Morning Run","km":5.01,"s":1982,"el":14,"cad":164.6,"re":50,"hr":152,"mx":170,"z":[0,0,33.8,0,0],"tm":0},{"id":"16615680805","d":"2025-12-01","t":"05:30","n":"Morning Run","km":5.01,"s":1807,"el":10,"cad":164.6,"re":21,"hr":138,"mx":169,"z":[0,30.1,0,0,0],"tm":0},{"id":"16632066793","d":"2025-12-02","t":"20:05","n":"Evening Run","km":2.63,"s":3718,"el":4,"cad":139.7,"re":24,"hr":136,"mx":181,"z":[0,62,0,0,0],"tm":0},{"id":"16662791037","d":"2025-12-06","t":"08:25","n":"Morning Run","km":5.15,"s":1821,"el":0,"cad":165.7,"re":53,"hr":153,"mx":174,"z":[0,11.8,11.5,7,0],"tm":1},{"id":"16672582675","d":"2025-12-07","t":"09:01","n":"Morning Run","km":10.03,"s":3558,"el":0,"cad":165.9,"re":98,"hr":151,"mx":175,"z":[0,24.2,35,0,0],"tm":1},{"id":"16709953256","d":"2025-12-11","t":"05:58","n":"Morning Run","km":5.03,"s":1760,"el":0,"cad":165.4,"re":34,"hr":146,"mx":164,"z":[0,23.2,6.1,0,0],"tm":1},{"id":"16754756214","d":"2025-12-16","t":"05:54","n":"Morning Run","km":5.04,"s":1781,"el":0,"cad":165.9,"re":43,"hr":149,"mx":162,"z":[0,11.7,17.9,0,0],"tm":1},{"id":"16781974535","d":"2025-12-19","t":"05:46","n":"Morning Run","km":5.02,"s":1761,"el":0,"cad":165.7,"re":24,"hr":141,"mx":156,"z":[0,23.5,5.8,0,0],"tm":1},{"id":"16790504964","d":"2025-12-20","t":"08:25","n":"Morning Run","km":10.02,"s":3606,"el":0,"cad":167,"re":109,"hr":151,"mx":176,"z":[0,18.3,30.6,11.2,0],"tm":1},{"id":"16799898293","d":"2025-12-21","t":"09:33","n":"Morning Run","km":10.02,"s":3425,"el":0,"cad":165.3,"re":55,"hr":140,"mx":158,"z":[0,45.9,11.1,0,0],"tm":1},{"id":"16818809967","d":"2025-12-23","t":"11:48","n":"Lunch Run","km":5.01,"s":1797,"el":0,"cad":167.1,"re":39,"hr":147,"mx":160,"z":[0,18.3,11.6,0,0],"tm":1},{"id":"16834613216","d":"2025-12-25","t":"08:23","n":"Morning Run","km":10.01,"s":3444,"el":0,"cad":166.3,"re":110,"hr":151,"mx":188,"z":[0,17.4,29.3,10.6,0],"tm":1},{"id":"16851668040","d":"2025-12-27","t":"09:06","n":"Morning Run","km":15.02,"s":5424,"el":53,"cad":164.1,"re":142,"hr":152,"mx":170,"z":[0,0,90.5,0,0],"tm":0},{"id":"16882817477","d":"2025-12-30","t":"11:56","n":"Lunch Run","km":10.01,"s":3459,"el":35,"cad":167.1,"re":81,"hr":149,"mx":178,"z":[0,57.6,0,0,0],"tm":0},{"id":"16919854848","d":"2026-01-03","t":"07:30","n":"Morning Run","km":10.01,"s":3488,"el":0,"cad":166,"re":102,"hr":149,"mx":182,"z":[0,24.1,23.3,10.7,0],"tm":1},{"id":"16930803138","d":"2026-01-04","t":"08:10","n":"Morning Run","km":5.02,"s":1323,"el":0,"cad":171.1,"re":47,"hr":143,"mx":199,"z":[0,17.4,4.6,0,0],"tm":1},{"id":"16975550591","d":"2026-01-08","t":"05:30","n":"Morning Run","km":5.01,"s":1799,"el":0,"cad":164.7,"re":40,"hr":147,"mx":186,"z":[0,24.2,0,5.7,0],"tm":1},{"id":"17043590668","d":"2026-01-14","t":"07:22","n":"Morning Run","km":10.01,"s":3657,"el":0,"cad":160.7,"re":119,"hr":151,"mx":173,"z":[0,18,24.6,18.2,0],"tm":1},{"id":"17079073151","d":"2026-01-17","t":"10:50","n":"Morning Run","km":10.01,"s":3675,"el":0,"cad":168.3,"re":87,"hr":146,"mx":164,"z":[0,30.3,30.8,0,0],"tm":1},{"id":"17089259152","d":"2026-01-18","t":"08:20","n":"Morning Run","km":15.5,"s":5699,"el":0,"cad":159,"re":125,"hr":139,"mx":167,"z":[0,51,43.9,0,0],"tm":1},{"id":"17139775790","d":"2026-01-22","t":"15:56","n":"Afternoon Run","km":5,"s":1645,"el":0,"cad":167.3,"re":70,"hr":164,"mx":178,"z":[0,6,5.9,15.4,0],"tm":1},{"id":"17140119801","d":"2026-01-22","t":"16:29","n":"Afternoon Run","km":5,"s":1585,"el":0,"cad":167.4,"re":90,"hr":168,"mx":189,"z":[0,0,10.8,15.6,0],"tm":1},{"id":"17152558785","d":"2026-01-23","t":"19:11","n":"Evening Run","km":5.02,"s":1628,"el":0,"cad":166.3,"re":38,"hr":146,"mx":165,"z":[0,16.2,10.9,0,0],"tm":1},{"id":"17158195080","d":"2026-01-24","t":"09:08","n":"Morning Run","km":18.25,"s":6862,"el":49,"cad":161.5,"re":162,"hr":149,"mx":168,"z":[0,114.4,0,0,0],"tm":0},{"id":"17168901729","d":"2026-01-25","t":"09:22","n":"Morning Run","km":10.01,"s":3260,"el":0,"cad":157.2,"re":28,"hr":128,"mx":148,"z":[16.5,37.7,0,0,0],"tm":1},{"id":"17213229897","d":"2026-01-29","t":"06:00","n":"Morning Run","km":7.51,"s":2458,"el":0,"cad":160,"re":51,"hr":137,"mx":168,"z":[5.5,16.3,19.1,0,0],"tm":1},{"id":"17234851483","d":"2026-01-31","t":"07:38","n":"Morning Run","km":22.55,"s":7884,"el":75,"cad":163.5,"re":219,"hr":153,"mx":173,"z":[0,0,131.4,0,0],"tm":0},{"id":"17284890359","d":"2026-02-03","t":"06:45","n":"Morning Run","km":5.01,"s":1709,"el":16,"cad":165.9,"re":43,"hr":151,"mx":177,"z":[0,28.5,0,0,0],"tm":0},{"id":"17303378776","d":"2026-02-06","t":"07:34","n":"Morning Run","km":13.27,"s":4677,"el":56,"cad":164.2,"re":172,"hr":160,"mx":180,"z":[0,0,78,0,0],"tm":0},{"id":"17314865642","d":"2026-02-07","t":"08:38","n":"Morning Run","km":25.4,"s":9186,"el":84,"cad":162.8,"re":286,"hr":156,"mx":181,"z":[0,0,153.1,0,0],"tm":0},{"id":"17402133273","d":"2026-02-15","t":"08:13","n":"Ochtendloop","km":10.03,"s":3122,"el":16.6,"cad":null,"re":130,"hr":164,"mx":181,"z":[0,0,52.1,0,0],"tm":0},{"id":"17457996164","d":"2026-02-20","t":"07:09","n":"Morning Run","km":10.01,"s":3670,"el":20,"cad":164.4,"re":101,"hr":153,"mx":169,"z":[0,0,61.2,0,0],"tm":0},{"id":"17471753629","d":"2026-02-21","t":"12:58","n":"Lunch Run","km":10,"s":3763,"el":42,"cad":160.5,"re":70,"hr":144,"mx":157,"z":[0,62.7,0,0,0],"tm":0},{"id":"17514522554","d":"2026-02-25","t":"07:08","n":"Morning Run","km":10.01,"s":3560,"el":22,"cad":164.7,"re":126,"hr":159,"mx":191,"z":[0,0,59.3,0,0],"tm":0},{"id":"17538004055","d":"2026-02-27","t":"06:44","n":"Morning Run","km":10.01,"s":3316,"el":16,"cad":166,"re":67,"hr":148,"mx":221,"z":[0,55.3,0,0,0],"tm":0},{"id":"17562753985","d":"2026-03-01","t":"10:04","n":"Morning Run","km":21.23,"s":7221,"el":70,"cad":165.1,"re":169,"hr":151,"mx":188,"z":[0,120.3,0,0,0],"tm":0},{"id":"17682822722","d":"2026-03-11","t":"10:32","n":"Morning Run","km":5.01,"s":1935,"el":22,"cad":157.9,"re":40,"hr":146,"mx":159,"z":[0,32.2,0,0,0],"tm":0},{"id":"17693357147","d":"2026-03-12","t":"06:54","n":"Morning Run","km":7.59,"s":2841,"el":25,"cad":162.7,"re":44,"hr":142,"mx":156,"z":[0,47.4,0,0,0],"tm":0},{"id":"17717513885","d":"2026-03-14","t":"08:48","n":"Morning Run","km":31.01,"s":11956,"el":79,"cad":159.4,"re":266,"hr":148,"mx":176,"z":[0,199.3,0,0,0],"tm":0},{"id":"17764410955","d":"2026-03-18","t":"10:04","n":"Morning Run","km":10,"s":3766,"el":24,"cad":162.3,"re":78,"hr":146,"mx":162,"z":[0,62.8,0,0,0],"tm":0},{"id":"17799078657","d":"2026-03-21","t":"08:24","n":"Morning Run","km":10.01,"s":3711,"el":21,"cad":162.1,"re":69,"hr":144,"mx":157,"z":[0,61.9,0,0,0],"tm":0},{"id":"17814202682","d":"2026-03-22","t":"08:06","n":"Morning Run","km":35.04,"s":13685,"el":134,"cad":161.1,"re":199,"hr":142,"mx":171,"z":[0,228.1,0,0,0],"tm":0},{"id":"17984295039","d":"2026-04-05","t":"10:19","n":"Morning Run","km":10.02,"s":3093,"el":43,"cad":166.1,"re":137,"hr":166,"mx":188,"z":[0,0,51.5,0,0],"tm":0},{"id":"18041493960","d":"2026-04-09","t":"15:56","n":"Afternoon Run","km":5.02,"s":1774,"el":19,"cad":161,"re":41,"hr":149,"mx":164,"z":[0,29.6,0,0,0],"tm":0},{"id":"18079407831","d":"2026-04-12","t":"10:16","n":"Morning Run","km":42.58,"s":16114,"el":138,"cad":163.9,"re":751,"hr":167,"mx":189,"z":[0,24.6,69,179.8,0],"tm":0},{"id":"18462805634","d":"2026-05-11","t":"13:25","n":"Afternoon Run","km":5.05,"s":1769,"el":16,"cad":163.7,"re":31,"hr":144,"mx":165,"z":[5.8,11.6,12,0,0],"tm":0},{"id":"18504404387","d":"2026-05-14","t":"14:25","n":"Afternoon Run","km":10.04,"s":4329,"el":42,"cad":159.8,"re":64,"hr":142,"mx":169,"z":[0,65.9,6.2,0,0],"tm":0},{"id":"18620518226","d":"2026-05-23","t":"12:59","n":"Lunch Run","km":10.02,"s":3133,"el":26,"cad":167.2,"re":161,"hr":170,"mx":188,"z":[0,5.2,15.4,31.6,0],"tm":0},{"id":"18783681083","d":"2026-06-04","t":"15:05","n":"Namiddagloop","km":2.01,"s":610,"el":3,"cad":167.4,"re":10,"hr":142,"mx":166,"z":[0,10.1,0,0,0],"tm":0},{"id":"18793312425","d":"2026-06-05","t":"08:21","n":"Ochtendloop","km":10.12,"s":3104,"el":17,"cad":169.1,"re":104,"hr":158,"mx":187,"z":[0,15.8,25.4,10.4,0],"tm":0},{"id":"18807180163","d":"2026-06-06","t":"10:55","n":"Ochtendloop","km":10.08,"s":3305,"el":25,"cad":167.8,"re":68,"hr":146,"mx":173,"z":[0,39,15.6,0.4,0],"tm":0},{"id":"18861987549","d":"2026-06-10","t":"10:36","n":"Ochtendloop","km":10.05,"s":2857,"el":27,"cad":170.3,"re":133,"hr":166,"mx":186,"z":[0,0,19,28.5,0],"tm":0},{"id":"18877447432","d":"2026-06-11","t":"14:00","n":"Namiddagloop","km":5.03,"s":1653,"el":0,"cad":166.6,"re":18,"hr":135,"mx":168,"z":[0,27.5,0,0,0],"tm":1},{"id":"18877972372","d":"2026-06-11","t":"15:04","n":"Namiddagloop","km":2.51,"s":813,"el":0,"cad":168.6,"re":17,"hr":146,"mx":154,"z":[0,13.5,0,0,0],"tm":1},{"id":"18958742519","d":"2026-06-17","t":"15:43","n":"Namiddagloop","km":10.01,"s":3424,"el":30,"cad":164.1,"re":65,"hr":145,"mx":160,"z":[0,56.9,0.1,0,0],"tm":0},{"id":"19021230173","d":"2026-06-22","t":"13:36","n":"Namiddagloop","km":5.01,"s":1647,"el":11,"cad":164.3,"re":34,"hr":147,"mx":166,"z":[0,16.4,11,0,0],"tm":0},{"id":"19022021754","d":"2026-06-22","t":"14:46","n":"Namiddagloop","km":5.02,"s":1685,"el":13,"cad":165.1,"re":41,"hr":150,"mx":175,"z":[0,17.3,10.6,0.1,0],"tm":0},{"id":"19036415910","d":"2026-06-23","t":"15:51","n":"Namiddagloop","km":5.01,"s":1397,"el":26,"cad":169.7,"re":45,"hr":156,"mx":181,"z":[0,5.1,18.1,0.1,0],"tm":0},{"id":"19061474876","d":"2026-06-25","t":"14:17","n":"Namiddagloop","km":5.03,"s":1657,"el":29,"cad":163.6,"re":43,"hr":152,"mx":172,"z":[0,11.1,16.4,0.1,0],"tm":0},{"id":"19096630261","d":"2026-06-28","t":"10:14","n":"Halve marathon - zone 2 - met late versnelling","km":21.2,"s":7159,"el":77,"cad":165.3,"re":155,"hr":147,"mx":177,"z":[0,103.4,14.8,0.9,0],"tm":0},{"id":"19184869127","d":"2026-07-05","t":"09:08","n":"Ochtendloop - 5:00 pace - ruime zone 2","km":5.03,"s":1521,"el":0,"cad":169.3,"re":15,"hr":136,"mx":149,"z":[5.2,20.1,0,0,0],"tm":1},{"id":"19203222975","d":"2026-07-06","t":"18:17","n":"Avondloop","km":5.01,"s":1575,"el":16,"cad":167.5,"re":28,"hr":143,"mx":157,"z":[0,26.3,0,0,0],"tm":0},{"id":"19257339135","d":"2026-07-10","t":"16:52","n":"Namiddagloop","km":4.01,"s":1454,"el":17,"cad":164.8,"re":22,"hr":143,"mx":177,"z":[0,18.1,6.1,0,0],"tm":0},{"id":"19283754357","d":"2026-07-12","t":"11:55","n":"Middagloop IRONMAN 70.3 Vittoria-Gasteiz","km":21.49,"s":8852,"el":96,"cad":163.1,"re":168,"hr":145,"mx":155,"z":[0,146.4,0,0,0],"tm":0},{"id":"19403531676","d":"2026-07-21","t":"15:47","n":"Namiddagloop","km":1.52,"s":488,"el":0,"cad":165.7,"re":11,"hr":147,"mx":159,"z":[0,5.3,2.8,0,0],"tm":1},{"id":"19495952158","d":"2026-07-28","t":"09:03","n":"Ochtendloop","km":6.21,"s":2097,"el":57,"cad":163.4,"re":85,"hr":162,"mx":178,"z":[0,5.8,16.4,12.8,0],"tm":0},{"id":"19538729811","d":"2026-07-31","t":"08:22","n":"Ochtendloop","km":6.51,"s":2258,"el":14,"cad":162.8,"re":47,"hr":147,"mx":175,"z":[0,23.1,14.4,0,0],"tm":0},{"id":"19593187124","d":"2026-08-04","t":"08:28","n":"Ochtendloop","km":8.03,"s":2879,"el":18,"cad":163.3,"re":81,"hr":154,"mx":178,"z":[0,17.8,24.1,6,0],"tm":0},{"id":"19655696830","d":"2026-08-08","t":"15:33","n":"Namiddagloop","km":10.24,"s":3282,"el":48,"cad":167.2,"re":98,"hr":154,"mx":184,"z":[0,28.2,10.3,16.1,0],"tm":0},{"id":"19681292960","d":"2026-08-10","t":"14:16","n":"Namiddagloop","km":10.01,"s":3282,"el":31,"cad":166.8,"re":82,"hr":150,"mx":181,"z":[0,45.8,4.5,4.3,0],"tm":0},{"id":"19726153593","d":"2026-08-13","t":"16:01","n":"Namiddagloop","km":5.01,"s":1431,"el":33,"cad":170.9,"re":50,"hr":159,"mx":194,"z":[0,5,9.4,9.4,0.1],"tm":0},{"id":"19923155203","d":"2026-08-27","t":"15:37","n":"Namiddagloop","km":5.01,"s":1803,"el":18,"cad":161.1,"re":32,"hr":143,"mx":160,"z":[0,23.9,6,0,0],"tm":0},{"id":"20793034267","d":"2026-10-30","t":"13:54","n":"Namiddagloop","km":6.47,"s":12321,"el":175,"cad":130.4,"re":86,"hr":149,"mx":186,"z":[0,171.6,27.3,6.4,0],"tm":0},{"id":"21351603606","d":"2026-12-15","t":"10:18","n":"Ochtendloop","km":5.02,"s":1701,"el":27,"cad":166.3,"re":50,"hr":156,"mx":185,"z":[0,16.8,0,11.4,0.1],"tm":0},{"id":"21399852987","d":"2026-12-19","t":"15:05","n":"Namiddagloop","km":7.51,"s":2658,"el":46,"cad":164.9,"re":60,"hr":148,"mx":178,"z":[6,17.8,17.6,2.9,0],"tm":0},{"id":"21420591981","d":"2026-12-21","t":"14:44","n":"Namiddagloop","km":5.01,"s":1991,"el":17,"cad":163.2,"re":47,"hr":148,"mx":160,"z":[0,19.5,13.6,0,0],"tm":0}]</script>
+<script>{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const days=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const monday=s=>{const d=pd(s);const w=(d.getDay()+6)%7;return ymd(addD(d,-w))};
+const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+':'+pad(m)+':'+pad(x):m+':'+pad(x)};
+const fmtP=s=>{if(!s)return'–';s=Math.round(s);return Math.floor(s/60)+':'+pad(s%60)};
+const parseT=t=>{const p=String(t||'').trim().split(':').map(Number);if(p.some(isNaN)||!p.length)return null;return p.reduce((a,b)=>a*60+b,0)};
+const kmf=n=>(Math.round(n*10)/10).toLocaleString('nl-NL');
+const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const DAG=['ma','di','wo','do','vr','za','zo'];
+const nlD=s=>{const d=pd(s);return d.getDate()+' '+MND[d.getMonth()]};
+const today=ymd(new Date());
+
+/* ---------- data ---------- */
+const SNAP=JSON.parse(document.getElementById('runs').textContent);
+let runs=[];let synced={};
+const PLAN_START='2026-12-21';
+const DEF={int:`Ik loop op zondag 11 april 2027 een halve marathon en wil mijn PR van 1:48:44 (2024) verbreken, met als doel onder 1:45:00.
+
+- Weer elke week trainen, zonder gaten zoals in het najaar van 2026.
+- Rustige runs echt rustig: onder 150 bpm, ongeveer 80% van mijn kilometers.
+- Eén echte kwaliteitstraining per week (interval, drempel of racetempo).
+- Duurloop elke zondag, opbouwend naar 18 km.
+- Cadans omhoog naar 170 tot 172 spm.
+- 2 keer kracht per week, zwaar beenwerk niet vlak voor een kwaliteitstraining.
+- Generale repetitie: 10 mijl Haaksbergen op 21 maart, onder 1:19:30.`,
+race:'Halve marathon',date:'2027-04-11',target:'1:45:00',tune:'10 mijl Haaksbergen',tdate:'2027-03-21',ttarget:'1:19:30','5k':'23:15',runs:4,easy:150,easyshare:80,cad:171,str:2,max:''};
+let G={...DEF};
+const ZS={hr:[122,151,166,181]};
+function zones(){const m=+G.max;if(m>150)return[Math.round(m*.6),Math.round(m*.77),Math.round(m*.85),Math.round(m*.92)];return ZS.hr}
+function zoneOf(h){const z=zones();return h<=z[0]?1:h<=z[1]?2:h<=z[2]?3:h<=z[3]?4:5}
+
+/* plan */
+const T={R:'rustig',D:'duur',I:'interval',T:'tempo',P:'racetempo',X:'test',W:'race'};
+const RAW=[
+[1,[[0,'R',5],[2,'R',5,'+4 versnellingen'],[5,'R',4],[6,'D',8]]],
+[2,[[0,'R',5],[2,'R',6,'+6 versnellingen'],[5,'R',5],[6,'D',10]]],
+[3,[[0,'R',6,'+6 versnellingen'],[2,'I',7,'8 × 400 m in 4:30–4:35/km, 200 m dribbelen'],[5,'R',5],[6,'D',12]]],
+[4,[[0,'R',5],[2,'T',6,'3 × 6 min in 4:50–4:52/km (168–178 bpm), 2 min dribbelen'],[5,'R',4],[6,'D',10]],'lichte week'],
+[5,[[0,'R',7,'+6 versnellingen'],[2,'I',8,'5 × 1 km in 4:30–4:35/km, 2 min dribbelen'],[5,'R',6],[6,'D',13]]],
+[6,[[0,'R',7,'+6 versnellingen'],[2,'T',9,'3 × 10 min in 4:48–4:52/km (168–178 bpm), 2 min dribbelen'],[5,'R',6],[6,'D',15]]],
+[7,[[0,'R',8,'+6 versnellingen'],[2,'I',9,'6 × 1 km in 4:30–4:35/km, 90 sec dribbelen'],[5,'R',6],[6,'D',16,'laatste 4 km in 5:25–5:30/km (155–162 bpm)']]],
+[8,[[0,'R',6],[2,'R',7,'+6 versnellingen'],[5,'R',3,'+3 versnellingen'],[6,'X',9,'5 km voluit, doel onder {5k}. Met in- en uitlopen 9 km']],'lichte week'],
+[9,[[0,'R',7,'+6 versnellingen'],[2,'T',10,'2 × 15 min in 4:45–4:50/km (168–178 bpm), 3 min dribbelen'],[3,'R',5],[5,'R',6],[6,'D',16]]],
+[10,[[0,'R',7,'+6 versnellingen'],[2,'I',11,'6 × 1 km in 4:25–4:30/km, 90 sec dribbelen'],[3,'R',6],[5,'R',6],[6,'D',17,'laatste 5 km in 5:20–5:25/km (155–162 bpm)']]],
+[11,[[0,'R',8,'+6 versnellingen'],[2,'P',13,'3 × 3 km in 4:58–5:00/km (165–175 bpm), 2 min dribbelen'],[3,'R',6],[5,'R',5],[6,'D',18]]],
+[12,[[0,'R',6,'+4 versnellingen'],[2,'T',8,'5 × 1 km in 4:45–4:50/km, 90 sec dribbelen'],[5,'R',4,'+3 versnellingen'],[6,'D',14]],'lichte week'],
+[13,[[0,'R',8,'+6 versnellingen'],[2,'P',10,'3 × 2 km in 4:55–4:58/km (165–175 bpm), 2 min dribbelen'],[3,'R',6],[5,'R',4,'+3 versnellingen'],[6,'W',20,'{tune}: eerste 10 km op 4:55–4:58/km, daarna sneller als het goed voelt. Doel onder {ttarget}. Met in- en uitlopen 20 km']],'10 mijl'],
+[14,[[0,'R',6],[2,'I',11,'6 × 1 km in 4:25–4:30/km, 90 sec dribbelen'],[3,'R',6],[5,'R',6],[6,'D',18,'13 km rustig, laatste 5 km op racetempo 4:55–5:00/km']],'zwaarste week'],
+[15,[[0,'R',7,'+4 versnellingen'],[2,'P',10,'6 km aan één stuk in 4:55–4:58/km (165–175 bpm)'],[5,'R',6],[6,'D',15]],'afbouwen'],
+[16,[[0,'R',5,'+4 versnellingen'],[2,'P',7,'3 × 1 km in 4:55–4:58/km, 2 min dribbelen'],[5,'R',3,'+3 versnellingen'],[6,'W',21.1,'{race}: start 5:02–5:05/km, km 4–15 op 4:56–4:58, daarna wat er nog in zit. Doel onder {target}']],'raceweek']];
+const PH=[[1,4,'Fase 1: opbouw'],[5,8,'Fase 2: basis'],[9,12,'Fase 3: specifiek'],[13,16,'Fase 4: piek en afbouw']];
+const EZ=[[380,395],[375,395],[370,390],[365,385],[360,380]],DZ=[[375,385],[370,385],[365,380],[360,375],[355,370]];
+function band(w){return w<=2?0:w<=4?1:w<=8?2:w<=12?3:4}
+let PLAN=[];
+function buildPlan(){PLAN=RAW.map(([w,ss,lab])=>{const mon=ymd(addD(pd(PLAN_START),(w-1)*7));return{w,mon,lab,s:ss.map(([d,t,km,x],i)=>{const tp=T[t];const b=band(w);const s={key:w+'-'+d,w,date:ymd(addD(pd(mon),d)),d,type:tp,km,extra:x||''};
+ if(tp==='rustig'){s.pace=EZ[b];s.hr=[0,+G.easy||150]}
+ if(tp==='duur'){s.pace=DZ[b];s.hr=[140,152]}
+ s.txt=(x||'').replace(/\{(\w+)\}/g,(_,k)=>G[k]||'');return s})}})}
+const sessTitle=s=>({rustig:'Rustig',duur:'Duurloop',interval:'Interval',tempo:'Tempoloop',racetempo:'Racetempo',test:'Test',race:'Wedstrijd'}[s.type])+' '+kmf(s.km)+' km';
+const sessLetter={rustig:'R',duur:'D',interval:'I',tempo:'T',racetempo:'P',test:'X',race:'W'};
+const typeCol={rustig:'#3d8fd6',duur:'#2a6aa8',interval:'#b3261e',tempo:'#e2672c',racetempo:'#c8402a',test:'#6b2fb3',race:'#17181b'};
+
+/* overrides */
+let OV={};
+
+/* ---------- matching ---------- */
+function runsOn(d){return runs.filter(r=>r.d===d)}
+function match(){const used=new Set();const res={};
+ for(const wk of PLAN)for(const s of wk.s){const c=runsOn(s.date).filter(r=>!used.has(r.id)).sort((a,b)=>Math.abs(a.km-s.km)-Math.abs(b.km-s.km));if(c[0]){used.add(c[0].id);res[s.key]=c[0]}}
+ // runs moved to another day in the same week
+ for(const wk of PLAN){const end=ymd(addD(pd(wk.mon),6));const free=runs.filter(r=>r.d>=wk.mon&&r.d<=end&&!used.has(r.id));
+  for(const s of wk.s){if(res[s.key]||!free.length)continue;free.sort((a,b)=>Math.abs(a.km-s.km)-Math.abs(b.km-s.km));if(Math.abs(free[0].km-s.km)<=s.km*.5+1.5){res[s.key]=free[0];used.add(free[0].id);free.shift()}}}
+ return res}
+function status(s,M){const o=OV[s.key];if(o==='done')return'done';if(o==='skip')return'miss';if(M[s.key])return'done';if(s.date<today)return'miss';if(s.date===today)return'today';return'plan'}
+function checks(s,r){if(!r)return[];const p=r.s/r.km;const out=[];
+ if(s.pace){const ok=p>=s.pace[0]-10;out.push([ok,'tempo '+fmtP(p)+(ok?' rustig genoeg':' te snel (doel '+fmtP(s.pace[0])+'–'+fmtP(s.pace[1])+')')])}
+ if(s.hr&&r.hr){const ok=r.hr<=s.hr[1]+2;out.push([ok,'hartslag '+r.hr+(ok?' in zone':' te hoog (max '+s.hr[1]+')')])}
+ if(r.cad){const ok=r.cad>=(+G.cad||170)-2;out.push([ok,'cadans '+Math.round(r.cad)])}
+ out.push([r.km>=s.km*.85,kmf(r.km)+' van '+kmf(s.km)+' km']);return out}
+
+/* ---------- predictions ---------- */
+const riegel=(t,d,D)=>t*Math.pow(D/d,1.06);
+function prediction(){const from=ymd(addD(new Date(),-56));let best=null;
+ for(const r of runs){if(r.d<from||r.km<4.5||r.km>22||r.tm)continue;const p=riegel(r.s,r.km,21.0975);if(!best||p<best.p)best={p,r}}
+ return best}
+
+/* ---------- views ---------- */
+function weekOf(d){const w=Math.floor(days(PLAN_START,d)/7)+1;return w}
+function renderHeader(){const dl=days(today,G.date);$('countdown').innerHTML=(dl>=0?dl:0)+'<small>'+(dl===1?'dag':'dagen')+'</small>';
+ $('raceName').textContent=(G.race||'Wedstrijd')+' · '+pd(G.date).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ const t=parseT(G.target);$('bPace').textContent=t?fmtP(Math.floor(t/21.0975)):'–';
+ const pr=prediction();$('bPred').textContent=pr?fmtT(pr.p):'–';
+ const tune=days(today,G.tdate);$('heroSub').textContent='Doel onder '+G.target+(tune>0?' · nog '+tune+' dagen tot '+G.tune:'');
+ const w=weekOf(today);$('bWeek').textContent=w<1?'start':w>16?'klaar':w+' / 16';
+ const mon=monday(today),end=ymd(addD(pd(mon),6));const k=runs.filter(r=>r.d>=mon&&r.d<=end).reduce((a,r)=>a+r.km,0);
+ const pw=PLAN.find(p=>p.mon===mon);$('bKm').textContent=kmf(k)+(pw?' / '+pw.s.reduce((a,s)=>a+s.km,0):'')}
+
+function sessRow(s,M,showDate){const st=status(s,M);const r=M[s.key];const lab={done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag'}[st];
+ const ck=checks(s,r).map(([ok,t])=>`<span class="chk ${ok?'y':'n'}">${ok?'✓':'✗'} ${esc(t)}</span>`).join('');
+ const target=s.pace?`${fmtP(s.pace[0])}–${fmtP(s.pace[1])}/km · ${s.type==='duur'?'140–152 bpm':'onder '+s.hr[1]+' bpm'}`:'';
+ return `<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div>
+ <div><span class="tag t-${s.type}">${sessTitle(s)}</span>${target?`<span class="note">${target}</span>`:''}
+ ${s.txt?`<div>${esc(s.txt)}</div>`:''}
+ ${r?`<div class="act">Strava: ${esc(r.n)} · ${kmf(r.km)} km in ${fmtT(r.s)}${r.d!==s.date?' (op '+nlD(r.d)+')':''}</div><div>${ck}</div>`:''}
+ ${OV[s.key]?`<div style="margin-top:6px"><button type="button" data-ov="${s.key}" data-v="">Herstel</button></div>`:r?'':`<div style="margin-top:6px"><button type="button" data-ov="${s.key}" data-v="done">Afvinken</button> <button type="button" data-ov="${s.key}" data-v="skip">Overslaan</button></div>`}</div>
+ <span class="st ${st}">${lab}</span></div>`}
+
+function last4(){const from=ymd(addD(new Date(),-28));return runs.filter(r=>r.d>=from)}
+function goalStats(M){const out=[];const g=G;
+ // consistency
+ const w=Math.min(16,weekOf(today));let weeksOk=0,weeksPast=0;
+ for(const wk of PLAN){if(wk.mon>today)break;weeksPast++;const end=ymd(addD(pd(wk.mon),6));const n=runs.filter(r=>r.d>=wk.mon&&r.d<=end).length;if(n>=Math.min(+g.runs||4,wk.s.length)||(wk.mon<=today&&end>=today))weeksOk++}
+ const all=PLAN.flatMap(p=>p.s);const due=all.filter(s=>s.date<=today);const done=due.filter(s=>status(s,M)==='done').length;
+ out.push(['Trainingen volgens schema',due.length?done+' van '+due.length:'start '+nlD(PLAN_START),due.length?done/due.length:0]);
+ const L=last4();const hrR=L.filter(r=>r.hr);const easyKm=hrR.filter(r=>r.hr<=(+g.easy||150)).reduce((a,r)=>a+r.km,0),totKm=hrR.reduce((a,r)=>a+r.km,0);
+ const sh=totKm?easyKm/totKm*100:0;out.push(['Rustige km (onder '+g.easy+' bpm), laatste 4 weken',Math.round(sh)+'% · doel '+g.easyshare+'%',Math.min(1,sh/(+g.easyshare||80))]);
+ const cads=L.filter(r=>r.cad);const cad=cads.length?cads.reduce((a,r)=>a+r.cad,0)/cads.length:0;out.push(['Cadans, laatste 4 weken',Math.round(cad)+' spm · doel '+g.cad,cad?Math.min(1,(cad-150)/((+g.cad||171)-150)):0]);
+ const t=parseT(g.target),pr=prediction();if(t&&pr)out.push(['Voorspelling halve (schatting) tegen doel',fmtT(pr.p)+' · doel '+g.target,Math.min(1,t/pr.p)]);
+ const toLong=Math.max(0,...runs.filter(r=>r.d>=PLAN_START).map(r=>r.km));out.push(['Langste run sinds start schema',kmf(toLong)+' km · doel 18 km',Math.min(1,toLong/18)]);
+ return out}
+function bar(f,col){return `<div class="bar"><i style="width:${Math.max(0,Math.min(100,f*100)).toFixed(1)}%;background:${col||'var(--red)'}"></i></div>`}
+
+function renderToday(M){const mon=monday(today);let wk=PLAN.find(p=>p.mon===mon);
+ if(!wk&&today<PLAN_START)wk=PLAN[0];
+ $('weekTitle').textContent=wk?'Week '+wk.w+(wk.lab?' · '+wk.lab:''):'Deze week';
+ $('weekSess').innerHTML=wk?wk.s.map(s=>sessRow(s,M)).join(''):'<p>Het schema is afgelopen. Op naar de volgende!</p>';
+ const pr=prediction();const L=last4();const km4=L.reduce((a,r)=>a+r.km,0);
+ const k=[['Dagen tot '+(G.race||'race'),Math.max(0,days(today,G.date)),'red'],['Km laatste 4 weken',kmf(km4),''],['Gem. per week',kmf(km4/4)+' km',''],['Runs laatste 4 weken',L.length,''],['Voorspelling (schatting)',pr?fmtT(pr.p):'–','red']];
+ $('todayKpis').innerHTML=k.map(([l,v,c])=>`<div class="kpi ${c}"><b class="num">${esc(v)}</b><span>${esc(l)}</span></div>`).join('')+(pr?`<p class="note" style="grid-column:1/-1;margin:0">Voorspelling met de Riegel-formule uit je snelste run van de laatste 8 weken (${esc(pr.r.n)}, ${nlD(pr.r.d)}, ${kmf(pr.r.km)} km). Rustige runs geven een te trage voorspelling; na de 5 km-test wordt hij scherper.</p>`:'');
+ $('goalList').innerHTML=goalStats(M).map(([l,v,f])=>`<div class="goal"><b>${esc(l)}</b><span>${esc(v)}</span>${bar(f,f>=.95?'var(--ok)':'var(--red)')}</div>`).join('')+'<p class="note">Pas je doelen aan onder <a href="#doelen">Doelen</a>.</p>';
+ const lr=runs.slice(-8).reverse();
+ $('lastRuns').innerHTML='<thead><tr><th>Datum</th><th>Run</th><th class="n">Km</th><th class="n">Tijd</th><th class="n">Tempo</th><th class="n">Hartslag</th><th class="n">Cadans</th><th>Zone</th></tr></thead><tbody>'+lr.map(r=>`<tr><td>${DAG[(pd(r.d).getDay()+6)%7]} ${nlD(r.d)}</td><td><a href="https://www.strava.com/activities/${encodeURIComponent(r.id)}">${esc(r.n)}</a>${r.tm?' (band)':''}</td><td class="n">${kmf(r.km)}</td><td class="n">${fmtT(r.s)}</td><td class="n">${fmtP(r.s/r.km)}</td><td class="n">${r.hr||'–'}</td><td class="n">${r.cad?Math.round(r.cad):'–'}</td><td>${r.hr?'Z'+zoneOf(r.hr):'–'}</td></tr>`).join('')+'</tbody>'}
+
+let selWeek=null;
+function renderSchema(M){const cw=weekOf(today);if(selWeek==null)selWeek=Math.min(16,Math.max(1,cw));let h='';
+ for(const[a,b,n]of PH){h+=`<div class="phase">${n}</div>`;
+  for(const wk of PLAN.filter(p=>p.w>=a&&p.w<=b)){const end=ymd(addD(pd(wk.mon),6));const pk=wk.s.reduce((x,s)=>x+s.km,0);const ak=runs.filter(r=>r.d>=wk.mon&&r.d<=end).reduce((x,r)=>x+r.km,0);
+   const chips=wk.s.map(s=>{const st=status(s,M);return `<span class="chip ${st==='done'?'d':st==='miss'?'m':''}" style="background:${typeCol[s.type]}" title="${DAG[s.d]} ${sessTitle(s)}">${st==='miss'?'✗':sessLetter[s.type]}</span>`}).join('');
+   h+=`<button type="button" class="wk ${wk.w===cw?'cur':''}" data-wk="${wk.w}" aria-pressed="${wk.w===selWeek}"><div><b class="num" style="font-size:22px">Week ${wk.w}</b><div class="note">${nlD(wk.mon)}${wk.lab?' · '+wk.lab:''}</div></div><div><div class="chips">${chips}</div><div style="margin-top:6px">${bar(pk?ak/pk:0)}</div></div><div class="tot num" style="font-size:20px;text-align:right">${kmf(ak)} / ${kmf(pk)} km</div></button>`}}
+ $('weeks').innerHTML=h;const wk=PLAN[selWeek-1];
+ $('weekDetail').innerHTML=`<h3>Week ${wk.w} · vanaf ${nlD(wk.mon)}${wk.lab?' · '+wk.lab:''}</h3><p class="note">Dinsdag en vrijdag: rust of kracht. Kwaliteitstrainingen zijn inclusief 2 km inlopen en 2 km uitlopen.</p>`+wk.s.map(s=>sessRow(s,M)).join('')}
+
+/* periods */
+function periodKey(d,p){return p==='w'?monday(d):p==='m'?d.slice(0,7):d.slice(0,4)}
+function periodLabel(k,p){if(p==='y')return k;if(p==='m'){const[y,m]=k.split('-');return MND[+m-1]+(m==='01'?" '"+y.slice(2):'')}return nlD(k)}
+function aggregate(p,from){const m=new Map();const keyList=[];
+ // continuous keys from 'from' to max(today, plan end if future)
+ let d=pd(from);const end=pd(($('fut').value==='1'&&G.date>today)?G.date:today);
+ while(d<=end){const k=periodKey(ymd(d),p);if(!m.has(k)){m.set(k,{k,km:0,s:0,n:0,hrS:0,hrT:0,plan:0});keyList.push(k)}d=addD(d,p==='y'?28:p==='m'?7:7)}
+ const ek=periodKey(ymd(end),p);if(!m.has(ek)){m.set(ek,{k:ek,km:0,s:0,n:0,hrS:0,hrT:0,plan:0});keyList.push(ek)}
+ for(const r of runs){if(r.d<from)continue;const o=m.get(periodKey(r.d,p));if(!o)continue;o.km+=r.km;o.s+=r.s;o.n++;if(r.hr){o.hrS+=r.hr*r.s;o.hrT+=r.s}}
+ for(const s of PLAN.flatMap(w=>w.s)){const o=m.get(periodKey(s.date,p));if(o)o.plan+=s.km}
+ return keyList.map(k=>m.get(k))}
+function renderTrends(){const p=$('per').value,from=$('rng').value;const A=aggregate(p,from);const svg=$('trendChart');const W=svg.clientWidth||700,H=320,l=40,r=44,t=14,b=34;
+ const mx=Math.max(10,...A.map(a=>Math.max(a.km,a.plan)))*1.1;const iw=W-l-r,ih=H-t-b;const bw=iw/A.length;
+ const hrs=A.filter(a=>a.hrT).map(a=>a.hrS/a.hrT);const hmin=Math.min(120,...hrs)-5,hmax=Math.max(170,...hrs)+5;
+ const y=v=>t+ih-v/mx*ih,yh=v=>t+ih-(v-hmin)/(hmax-hmin)*ih;
+ let g='';for(let i=0;i<=4;i++){const v=mx/4*i;g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`;const hv=hmin+(hmax-hmin)/4*i;g+=`<text x="${W-r+6}" y="${yh(hv)+4}">${Math.round(hv)}</text>`}
+ const step=Math.ceil(A.length/(W/56));
+ A.forEach((a,i)=>{const x=l+i*bw;const fut=a.k>periodKey(today,p);
+  if(a.plan)g+=`<rect x="${x+bw*.12}" y="${y(a.plan)}" width="${bw*.76}" height="${y(0)-y(a.plan)}" fill="light-dark(#d9d9d6,#3a3c41)" rx="2"><title>Doel ${kmf(a.plan)} km</title></rect>`;
+  if(a.km)g+=`<rect x="${x+bw*.24}" y="${y(a.km)}" width="${bw*.52}" height="${y(0)-y(a.km)}" fill="#c8402a" rx="2"><title>${periodLabel(a.k,p)}: ${kmf(a.km)} km, ${a.n} runs</title></rect>`;
+  if(i%step===0)g+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle"${fut?' opacity=".6"':''}>${periodLabel(a.k,p)}</text>`});
+ const pts=A.map((a,i)=>a.hrT?[l+i*bw+bw/2,yh(a.hrS/a.hrT)]:null);let path='';pts.forEach(q=>{if(q)path+=(path?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)});
+ g+=`<path d="${path}" fill="none" stroke="#3d8fd6" stroke-width="2.5"/>`+pts.filter(Boolean).map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#3d8fd6"/>`).join('');
+ g+=`<text x="${l}" y="${t-2}">km</text><text x="${W-r+6}" y="${t-2}">bpm</text>`;svg.innerHTML=g;
+ $('trendTable').innerHTML='<thead><tr><th>Periode</th><th class="n">Runs</th><th class="n">Km</th><th class="n">Doel-km</th><th class="n">Tijd</th><th class="n">Gem. tempo</th><th class="n">Gem. hartslag</th></tr></thead><tbody>'+A.slice().reverse().filter(a=>a.n||a.plan).map(a=>`<tr><td>${p==='m'?MND[+a.k.slice(5,7)-1]+' '+a.k.slice(0,4):p==='w'?'week van '+nlD(a.k)+' '+a.k.slice(0,4):a.k}</td><td class="n">${a.n}</td><td class="n">${kmf(a.km)}</td><td class="n">${a.plan?kmf(a.plan):'–'}</td><td class="n">${a.s?fmtT(a.s):'–'}</td><td class="n">${a.km?fmtP(a.s/a.km):'–'}</td><td class="n">${a.hrT?Math.round(a.hrS/a.hrT):'–'}</td></tr>`).join('')+'</tbody>'}
+
+/* heart rate */
+function zoneMin(r){if(r.z)return r.z;if(!r.hr)return null;const z=[0,0,0,0,0];z[zoneOf(r.hr)-1]=r.s/60;return z}
+function renderHR(){const z=zones();const from=ymd(addD(pd(monday(today)),-19*7));const W=[];for(let i=0;i<20;i++){const mon=ymd(addD(pd(from),i*7));W.push({mon,z:[0,0,0,0,0]})}
+ for(const r of runs){if(r.d<from)continue;const w=W.find(x=>x.mon===monday(r.d));const zm=zoneMin(r);if(w&&zm)zm.forEach((v,i)=>w.z[i]+=v)}
+ const svg=$('zoneChart');const Wd=svg.clientWidth||700,H=240,l=36,t=10,b=30;const mx=Math.max(60,...W.map(w=>w.z.reduce((a,b)=>a+b,0)))*1.08;const bw=(Wd-l-8)/W.length;const y=v=>t+(H-t-b)-v/mx*(H-t-b);
+ const C=['var(--z1)','var(--z2)','var(--z3)','var(--z4)','var(--z5)'];let g='';
+ for(let i=0;i<=3;i++){const v=mx/3*i;g+=`<line x1="${l}" x2="${Wd-8}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
+ W.forEach((w,i)=>{let acc=0;const x=l+i*bw+bw*.15;w.z.forEach((v,k)=>{if(!v)return;g+=`<rect x="${x}" y="${y(acc+v)}" width="${bw*.7}" height="${y(acc)-y(acc+v)}" fill="${C[k]}"><title>${nlD(w.mon)} Z${k+1}: ${Math.round(v)} min</title></rect>`;acc+=v});if(i%2===0)g+=`<text x="${x+bw*.35}" y="${H-10}" text-anchor="middle">${nlD(w.mon)}</text>`});
+ g+=`<text x="${l}" y="${t+2}" dx="4">min</text>`;svg.innerHTML=g;
+ // kpis
+ const L=last4().filter(r=>r.hr);const tot=L.reduce((a,r)=>a+r.s,0);const zt=[0,0,0,0,0];L.forEach(r=>zoneMin(r).forEach((v,i)=>zt[i]+=v));const zs=zt.reduce((a,b)=>a+b,0)||1;
+ const easyRuns=L.filter(r=>r.s/r.km>330);const easyOk=easyRuns.filter(r=>r.hr<=(+G.easy||150)).length;
+ const avg=tot?Math.round(L.reduce((a,r)=>a+r.hr*r.s,0)/tot):0;
+ $('hrKpis').innerHTML=[['Z1–Z2 laatste 4 weken',Math.round((zt[0]+zt[1])/zs*100)+'%'],['Z3 middengebied',Math.round(zt[2]/zs*100)+'%'],['Z4–Z5 hard',Math.round((zt[3]+zt[4])/zs*100)+'%'],['Rustige runs onder '+G.easy+' bpm',easyRuns.length?easyOk+' van '+easyRuns.length:'–'],['Gem. hartslag',avg||'–']].map(([l,v],i)=>`<div class="kpi ${i<1?'red':''}"><b class="num">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+ // efficiency
+ const E=runs.filter(r=>r.hr&&!r.tm&&r.hr<155&&r.km>=3&&r.d>='2024-01-01').map(r=>({d:r.d,v:(r.km*1000)/(r.hr*r.s/60)}));
+ const s2=$('effChart');const W2=s2.clientWidth||700,l2=40,H2=240;const t0=pd('2024-01-01').getTime(),t1=Math.max(pd(today).getTime(),t0+1);const vs=E.map(e=>e.v);const vmin=Math.min(.8,...vs),vmax=Math.max(1.3,...vs);
+ const X=d=>l2+(pd(d).getTime()-t0)/(t1-t0)*(W2-l2-10),Y=v=>10+(H2-40)-(v-vmin)/(vmax-vmin)*(H2-40);let g2='';
+ for(let i=0;i<=4;i++){const v=vmin+(vmax-vmin)/4*i;g2+=`<line x1="${l2}" x2="${W2-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${l2-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`}
+ for(const yr of['2024','2025','2026','2027']){const x=X(yr+'-01-01');if(x<=W2-10)g2+=`<text x="${x+4}" y="${H2-8}">${yr}</text><line x1="${x}" x2="${x}" y1="10" y2="${H2-30}" stroke="currentColor" opacity=".15"/>`}
+ g2+=E.map(e=>`<circle cx="${X(e.d).toFixed(1)}" cy="${Y(e.v).toFixed(1)}" r="3" fill="#3d8fd6" opacity=".55"><title>${nlD(e.d)} ${e.d.slice(0,4)}: ${e.v.toFixed(2)} m/slag</title></circle>`).join('');
+ let path='';E.forEach((e,i)=>{const w=E.slice(Math.max(0,i-5),i+1);const m=w.reduce((a,b)=>a+b.v,0)/w.length;path+=(i?'L':'M')+X(e.d).toFixed(1)+' '+Y(m).toFixed(1)});g2+=`<path d="${path}" fill="none" stroke="#c8402a" stroke-width="2.5"/>`;s2.innerHTML=g2;
+ const pz=[['Z1 herstel','tot '+z[0]],['Z2 rustig / duurloop',(z[0]+1)+'–'+z[1]],['Z3 middengebied',(z[1]+1)+'–'+z[2]],['Z4 drempel / racetempo',(z[2]+1)+'–'+z[3]],['Z5 interval',(z[3]+1)+'+']];
+ $('zoneTable').innerHTML='<table><thead><tr><th>Zone</th><th class="n">bpm</th></tr></thead><tbody>'+pz.map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')+'</tbody></table><p class="note">'+(+G.max>150?'Op basis van je ingevulde max hartslag '+esc(G.max)+'.':'Strava schat deze zones op je leeftijd. Vul je echte max in onder Doelen.')+'</p>'}
+
+/* compare */
+const RACES=[['2024','2024-04-21','Halve marathon 2024 (PR)'],['2025','2025-11-16','Bommelasloop 2025'],['2026','2026-04-12','Marathon 2026'],['2027',null,'Halve marathon 2027']];
+function renderCompare(){const svg=$('cumChart');const W=svg.clientWidth||700,H=300,l=44,t=12,b=34;const cols={'2024':'#9aa3ad','2025':'#3d8fd6','2026':'#e2672c','2027':'#c8402a'};
+ const series=RACES.map(([y,d,n])=>{d=d||G.date;const start=ymd(addD(pd(d),-112));const pts=[];let cum=0;for(let i=0;i<=16;i++){const ws=ymd(addD(pd(start),(i-1)*7)),we=ymd(addD(pd(start),i*7-1));if(i>0){if(y==='2027'&&ws>today)break;cum+=runs.filter(r=>r.d>=ws&&r.d<=we&&r.d<=d).reduce((a,r)=>a+r.km,0)}pts.push([i,cum])}return{y,n,pts,start,d}});
+ let pc=0;const plan=[[0,0]];PLAN.forEach((w,i)=>{pc+=w.s.reduce((a,s)=>a+s.km,0);plan.push([i+1,pc])});
+ const mx=Math.max(100,...series.flatMap(s=>s.pts.map(p=>p[1])),pc)*1.08;const x=i=>l+i/16*(W-l-14),y=v=>t+(H-t-b)-v/mx*(H-t-b);let g='';
+ for(let i=0;i<=5;i++){const v=mx/5*i;g+=`<line x1="${l}" x2="${W-14}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
+ for(let i=0;i<=16;i+=2)g+=`<text x="${x(i)}" y="${H-12}" text-anchor="middle">${i===16?'race':'-'+(16-i)+' wk'}</text>`;
+ g+=`<path d="${plan.map((p,i)=>(i?'L':'M')+x(p[0])+' '+y(p[1])).join('')}" fill="none" stroke="#c8402a" stroke-width="2" stroke-dasharray="6 5"/>`;
+ for(const s of series)g+=`<path d="${s.pts.map((p,i)=>(i?'L':'M')+x(p[0])+' '+y(p[1])).join('')}" fill="none" stroke="${cols[s.y]}" stroke-width="${s.y==='2027'?4:2.5}"/>`+(s.pts.length>1?`<text x="${x(s.pts.at(-1)[0])-4}" y="${y(s.pts.at(-1)[1])-6}" text-anchor="end" style="fill:${cols[s.y]};font-weight:700">${s.y} · ${Math.round(s.pts.at(-1)[1])} km</text>`:'');
+ g+=`<text x="${x(16)-4}" y="${y(pc)-6}" text-anchor="end" style="fill:#c8402a">schema ${Math.round(pc)} km</text>`;svg.innerHTML=g;
+ $('cumLegend').innerHTML=series.map(s=>`<span><i style="background:${cols[s.y]}"></i>${esc(s.n)}</span>`).join('')+'<span><i style="background:#c8402a;opacity:.5"></i>Schema 2027 (stippel)</span>';
+ // year table
+ const yrs=['2024','2025','2026','2027'];const rows=yrs.map(yr=>{const R=runs.filter(r=>r.d.startsWith(yr));const km=R.reduce((a,r)=>a+r.km,0);const wk=new Map();R.forEach(r=>{const k=monday(r.d);wk.set(k,(wk.get(k)||0)+r.km)});const H=R.filter(r=>r.hr);const ht=H.reduce((a,r)=>a+r.s,0);const zt=[0,0,0,0,0];H.forEach(r=>zoneMin(r).forEach((v,i)=>zt[i]+=v));const zs=zt.reduce((a,b)=>a+b,0)||1;const cads=R.filter(r=>r.cad);
+  return[yr,R.length,kmf(km),wk.size,kmf(Math.max(0,...wk.values())),kmf(Math.max(0,...R.map(r=>r.km))),km?fmtP(R.reduce((a,r)=>a+r.s,0)/km):'–',ht?Math.round(H.reduce((a,r)=>a+r.hr*r.s,0)/ht):'–',H.length?Math.round((zt[0]+zt[1])/zs*100)+'% / '+Math.round(zt[2]/zs*100)+'% / '+Math.round((zt[3]+zt[4])/zs*100)+'%':'–',cads.length?Math.round(cads.reduce((a,r)=>a+r.cad,0)/cads.length):'–']});
+ $('yearTable').innerHTML='<thead><tr><th>Jaar</th><th class="n">Runs</th><th class="n">Km</th><th class="n">Weken gelopen</th><th class="n">Drukste week</th><th class="n">Langste run</th><th class="n">Gem. tempo</th><th class="n">Gem. hartslag</th><th class="n">Rustig / midden / hard</th><th class="n">Cadans</th></tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((c,i)=>`<td class="${i?'n':''}">${i?esc(c):'<b>'+c+(c==='2027'?' (tot nu)':'')+'</b>'}</td>`).join('')+'</tr>').join('')+'</tbody>';
+ // records
+ const tg=parseT(G.target);const REC=[['5 km','24:21','21 feb 2024','24:45','27 feb',G['5k']],['10 km','50:33','21 apr 2024','51:23','5 apr',tg?fmtT(riegel(tg,21.0975,10)):''],['10 mijl','1:22:27','21 apr 2024','1:28:17','1 mrt',G.ttarget],['Halve marathon','1:48:44','21 apr 2024','1:59:28','1 mrt',G.target]];
+ $('recTable').innerHTML='<thead><tr><th>Afstand</th><th class="n">Beste ooit</th><th class="n">Beste 2026</th><th class="n">Doel 2027</th><th>Verschil doel met PR</th></tr></thead><tbody>'+REC.map(([a,b,bd,c,cd,goal])=>{const d=parseT(goal)-parseT(b);return`<tr><td>${a}</td><td class="n">${b} <span class="note">${bd}</span></td><td class="n">${c} <span class="note">${cd}</span></td><td class="n"><b>${esc(goal)}</b></td><td>${goal&&!isNaN(d)?(d<0?fmtT(-d)+' sneller dan PR':fmtT(d)+' boven PR'):'–'}</td></tr>`}).join('')+'</tbody>';
+}
+function fillRunSelects(){const opts=runs.slice().reverse().map(r=>`<option value="${esc(r.id)}">${r.d} · ${esc(r.n)} · ${kmf(r.km)} km</option>`).join('');for(const id of['runA','runB']){const v=$(id).value;$(id).innerHTML=opts;if(v&&runs.some(r=>r.id===v))$(id).value=v}
+ if(!$('runA').dataset.init){$('runA').value=runs.at(-1)?.id;const pr=runs.find(r=>r.id==='11230166941');if(pr)$('runB').value=pr.id;$('runA').dataset.init=1}}
+function renderRunCmp(){const a=runs.find(r=>r.id===$('runA').value),b=runs.find(r=>r.id===$('runB').value);if(!a||!b){$('runCmp').innerHTML='';return}
+ const M=[['Afstand',r=>r.km,v=>kmf(v)+' km',1],['Tijd',r=>r.s,fmtT,1],['Tempo',r=>r.s/r.km,v=>fmtP(v)+'/km',-1],['Hartslag',r=>r.hr,v=>v?v+' bpm':'–',0],['Max hartslag',r=>r.mx,v=>v||'–',0],['Cadans',r=>r.cad,v=>v?Math.round(v)+' spm':'–',1],['Meter per slag',r=>r.hr?r.km*1000/(r.hr*r.s/60):0,v=>v?v.toFixed(2):'–',1],['Hoogtemeters',r=>r.el,v=>v!=null?v+' m':'–',0],['Relative Effort',r=>r.re,v=>v||'–',0]];
+ $('runCmp').innerHTML=`<div class="cmp"><span></span><b>A · ${nlD(a.d)} ${a.d.slice(0,4)}</b><b>B · ${nlD(b.d)} ${b.d.slice(0,4)}</b></div>`+M.map(([l,f,fm,better])=>{const va=f(a)||0,vb=f(b)||0,mx=Math.max(va,vb)||1;const win=better&&va&&vb&&va!==vb?((better>0)===(va>vb)?'a':'b'):'';return`<div class="cmp"><span>${l}</span><div><div${win==='a'?' style="font-weight:700"':''}>${esc(fm(f(a)))}</div>${bar(va/mx,'#3d8fd6')}</div><div><div${win==='b'?' style="font-weight:700"':''}>${esc(fm(f(b)))}</div>${bar(vb/mx,'#e2672c')}</div></div>`}).join('')}
+
+/* ---------- goals form ---------- */
+const FIELDS=['int','race','date','target','tune','tdate','ttarget','5k','runs','easy','easyshare','cad','str','max'];
+function fillGoals(){FIELDS.forEach(f=>{const e=$('g-'+f);if(e&&document.activeElement!==e)e.value=G[f]??''})}
+
+/* ---------- storage ---------- */
+let db=null;
+const LS={get(k){try{return JSON.parse(localStorage.getItem('hm-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('hm-'+k,JSON.stringify(v))}catch{}}};
+let saveT=null,saving=Promise.resolve();
+function saveGoals(){LS.set('goals',G);clearTimeout(saveT);saveT=setTimeout(()=>{if(db)saving=saving.then(()=>db.doc('app/goals').set({...G})).then(()=>flash('Opgeslagen')).catch(()=>flash('Alleen op dit apparaat opgeslagen'));else flash('Opgeslagen op dit apparaat')},600)}
+function saveOV(){LS.set('ov',OV);if(db)saving=saving.then(()=>db.doc('app/overrides').set({m:{...OV}})).catch(()=>{})}
+function flash(t){$('savedMsg').textContent=t;setTimeout(()=>{$('savedMsg').textContent=''},2500)}
+
+/* ---------- render all ---------- */
+function mergeRuns(){const m=new Map(SNAP.map(r=>[r.id,r]));for(const r of Object.values(synced))m.set(r.id,r);runs=[...m.values()].filter(r=>r.km>0&&r.s/r.km<720).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));$('lastDate').textContent=runs.length?nlD(runs.at(-1).d)+' '+runs.at(-1).d.slice(0,4):'–'}
+function view(){const v=(location.hash||'#vandaag').slice(1);const ok=['vandaag','schema','trends','hartslag','vergelijk','doelen'].includes(v)?v:'vandaag';
+ document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok)||a.setAttribute('aria-current','page'));
+ document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});return ok}
+function render(){buildPlan();const M=match();renderHeader();const v=view();
+ if(v==='vandaag')renderToday(M);if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag')renderHR();if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='doelen')fillGoals()}
+
+/* events */
+addEventListener('hashchange',render);
+document.addEventListener('click',e=>{const o=e.target.closest('[data-ov]');if(o){const k=o.dataset.ov,v=o.dataset.v;if(v)OV[k]=v;else delete OV[k];saveOV();render();return}
+ const w=e.target.closest('[data-wk]');if(w){selWeek=+w.dataset.wk;render();$('weekDetail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}});
+FIELDS.forEach(f=>{const e=$('g-'+f);e&&e.addEventListener('input',()=>{G[f]=e.value;saveGoals();buildPlan();renderHeader()})});
+$('resetGoals').addEventListener('click',()=>{G={...DEF};fillGoals();saveGoals();render()});
+['per','rng','fut'].forEach(id=>$(id).addEventListener('change',renderTrends));
+['runA','runB'].forEach(id=>$(id).addEventListener('change',renderRunCmp));
+const ro=new ResizeObserver(()=>{const v=view();if(v==='trends')renderTrends();if(v==='hartslag')renderHR();if(v==='vergelijk')renderCompare()});ro.observe(document.querySelector('main'));
+
+/* ---------- Strava sync ---------- */
+let mcp=null,syncing=false;
+function setSync(html){$('syncText').innerHTML=html}
+async function perf(id){const r=await mcp.callTool('Strava','get_activity_performance',{activity_id:String(id)},{cache:{staleTime:864e5,gcTime:864e5}});return r.payload}
+async function sync(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').disabled=true;setSync('Strava wordt bijgewerkt…');
+ try{const last=runs.length?runs.at(-1).d:'2026-12-01';const start=ymd(addD(pd(last),-3))+'T00:00:00';
+  const res=await mcp.callTool('Strava','list_activities',{range_start:start,first:100,ordering:'StartDateLocalAsc'},{cache:manual?{refresh:true,staleTime:0,gcTime:3e5}:{staleTime:3e5,gcTime:3e5}});
+  const acts=(res.payload&&res.payload.activities)||[];let added=0;
+  for(const a of acts){if(!/Run$/.test(a.sport_type||''))continue;const id=String(a.id);const have=runs.find(r=>r.id===id);if(have&&(have.hr||have.nohr))continue;
+   const s=a.summary||{};const sl=String(a.start_local||'');const r={id,d:sl.slice(0,10),t:sl.slice(11,16),n:String(a.name||'Run'),km:Math.round((s.distance||0)/10)/100,s:s.moving_time||0,el:s.elevation_gain??null,cad:s.avg_cadence?Math.round(s.avg_cadence*10)/10:null,re:s.relative_effort??null,hr:null,mx:null,z:null,tm:a.sport_type==='VirtualRun'?1:0};
+   if(r.km<.5||r.s<60)continue;
+   try{const p=await perf(id);if(p&&p.has_heartrate){r.hr=Math.round(p.average_heartrate);r.mx=Math.round(p.max_heartrate);const z=[0,0,0,0,0];(p.laps||[]).forEach(l=>{if(l.avg_hr)z[zoneOf(l.avg_hr)-1]+=(l.moving_time||0)/60});r.z=z.map(v=>Math.round(v*10)/10)}else r.nohr=1}catch(e){}
+   synced[id]=r;added++;if(db)db.doc('runs/'+id).set(r).catch(()=>{});}
+  LS.set('runs',synced);mergeRuns();render();
+  setSync(`Live met Strava · ${added?added+' nieuwe run'+(added>1?'s':'')+' binnengehaald · ':''}laatste run <b>${esc(runs.length?nlD(runs.at(-1).d):'–')}</b> · bijgewerkt ${new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`)}
+ catch(e){const c=e&&e.code;setSync(c==='needs_reauth'?'Strava moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':c==='server_not_connected'?'Strava is niet gekoppeld voor deze kijker. Gegevens t/m <b>'+esc(runs.length?nlD(runs.at(-1).d):'–')+'</b>.':'Sync lukte niet ('+esc(c||'fout')+'). Gegevens t/m <b>'+esc(runs.length?nlD(runs.at(-1).d):'–')+'</b>.')}
+ finally{syncing=false;$('syncBtn').disabled=false}}
+$('syncBtn').addEventListener('click',()=>sync(true));
+
+/* boot */
+const lg=LS.get('goals');if(lg)G={...DEF,...lg};const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;
+mergeRuns();render();
+(async()=>{const C=window.claude;if(!C||!C.use){setSync('Gegevens uit je Strava-database t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>. Live sync werkt in claude.ai.');$('syncBtn').disabled=true;return}
+ try{db=await C.use('db')}catch{db=null}
+ if(db){const timer=setTimeout(()=>{},10000);try{const[g,o,rs]=await Promise.all([db.doc('app/goals').get(),db.doc('app/overrides').get(),db.collection('runs').get()]);clearTimeout(timer);
+  if(g.exists)G={...DEF,...g.data()};if(o.exists)OV={...(o.data().m||{})};rs.docs.forEach(d=>{const r=d.data();if(r&&r.id)synced[r.id]={...r}});LS.set('goals',G);LS.set('ov',OV);mergeRuns();render()}catch(e){clearTimeout(timer)}}
+ try{mcp=await C.use('mcp')}catch{mcp=null}
+ if(mcp)sync(false);else{setSync('Live sync met Strava is hier niet beschikbaar. Gegevens t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>.');$('syncBtn').disabled=true}})();
+}
+</script>
+</body>
+</html>
