@@ -270,7 +270,7 @@ let PLAN=[];
 function buildPlan(){PLAN=RAW.map(([w,ss,lab])=>{const mon=ymd(addD(pd(PLAN_START),(w-1)*7));return{w,mon,lab,s:ss.map(([d,t,km,x],i)=>{const tp=T[t];const b=band(w);const s={key:w+'-'+d,w,date:ymd(addD(pd(mon),d)),d,type:tp,km,extra:x||''};
  if(tp==='rustig'){s.pace=EZ[b];s.hr=[0,+G.easy||150]}
  if(tp==='duur'){s.pace=DZ[b];s.hr=[140,152]}
- s.txt=(x||'').replace(/\{(\w+)\}/g,(_,k)=>G[k]||'');return s})}})}
+ s.txt=(x||'').replace(/\{(\w+)\}/g,(_,k)=>G[k]||'').replace(/^\+(\d+) versnellingen$/,(_,n)=>'Daarna '+n+' versnellingen: '+n+' keer 20 sec ontspannen snel lopen (ca. 3:50/km, niet sprinten), met daartussen 60 tot 90 sec rustig wandelen of dribbelen. Hartslag maakt hierbij niet uit.');return s})}})}
 const sessTitle=s=>({rustig:'Rustig',duur:'Duurloop',interval:'Interval',tempo:'Tempoloop',racetempo:'Racetempo',test:'Test',race:'Wedstrijd'}[s.type])+' '+kmf(s.km)+' km';
 const sessLetter={rustig:'R',duur:'D',interval:'I',tempo:'T',racetempo:'P',test:'X',race:'W'};
 const typeCol={rustig:'#3d8fd6',duur:'#2a6aa8',interval:'#b3261e',tempo:'#e2672c',racetempo:'#f26b1d',test:'#6b2fb3',race:'#17181b'};
