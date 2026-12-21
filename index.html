@@ -115,7 +115,7 @@ textarea{min-height:150px;line-height:1.5}
 @media(max-width:760px){.top{grid-template-columns:1fr}.wk{grid-template-columns:84px minmax(0,1fr);}.wk .tot{grid-column:1/-1}.sess{grid-template-columns:58px minmax(0,1fr)}.sess .st{grid-column:2;justify-self:start}.cmp{grid-template-columns:90px 1fr 1fr}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
-.menu{border-top:1px solid #e3e6ee;margin-top:6px}.mi{padding:9px 0;border-bottom:1px solid #e3e6ee}.mh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:2px}.mh span{font-size:.85em;color:#5b6375;white-space:nowrap}.mt{border-bottom:0}.msq p{font-size:1.08em;line-height:1.55;margin:0 0 10px}.mspri{margin:0;padding-left:22px;line-height:1.7;font-weight:600}.ciq{margin:10px 0}.ciq>span{display:block;font-weight:600;margin-bottom:4px}#v-mindset .fhead{display:flex;justify-content:space-between;align-items:center}.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-height:40px;padding:6px 12px}.seg button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}#v-mindset .card{margin-bottom:14px}.cutbox{background:#eef3ff;border-left:3px solid var(--red);padding:9px 11px;border-radius:6px;margin:10px 0;font-size:.92em}
+.menu{border-top:1px solid #e3e6ee;margin-top:6px}.mi{padding:9px 0;border-bottom:1px solid #e3e6ee}.mh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:2px}.mh span{font-size:.85em;color:#5b6375;white-space:nowrap}.mt{border-bottom:0}.msq p{font-size:1.08em;line-height:1.55;margin:0 0 10px}.mspri{margin:0;padding-left:22px;line-height:1.7;font-weight:600}.ciq{margin:10px 0}.ciq>span{display:block;font-weight:600;margin-bottom:4px}#v-mindset .fhead{display:flex;justify-content:space-between;align-items:center}.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-height:40px;padding:6px 12px}.seg button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}#v-mindset .card{margin-bottom:14px}.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}.cutbox{background:#eef3ff;border-left:3px solid var(--red);padding:9px 11px;border-radius:6px;margin:10px 0;font-size:.92em}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -270,6 +270,11 @@ textarea{min-height:150px;line-height:1.5}
   <div class="card">
    <h3 style="margin-top:0">Slaap per nacht (Garmin)</h3>
    <div id="slChart"></div>
+  </div>
+  <div class="card">
+   <div class="fhead"><h3 style="margin:0">Slaapfasen: diep, licht en REM</h3><select id="slRng" aria-label="Periode" style="width:auto"><option value="28">4 weken</option><option value="91">3 maanden</option><option value="182">6 maanden</option><option value="365">1 jaar</option><option value="0">Alles</option></select></div>
+   <div id="slPh" style="margin-top:8px"></div>
+   <div id="slPhDet"></div>
   </div>
   <p class="note">Merk je dat somberheid of piekeren blijft hangen of zwaarder wordt? Dan is een gesprek met je huisarts een goede stap. Dat is net zo normaal als naar de fysio gaan met een kuit.</p>
  </section>
@@ -739,7 +744,7 @@ async function loadWH(){if(!db){whRes();return}
   p.docs.forEach(d=>{const x=d.data()||{};WH.docs.pre[d.id]=true;Object.assign(WH.pre,x.d||{})});
   a.docs.forEach(d=>{const x=d.data()||{};WH.docs.act[d.id]=true;Object.assign(WH.act,x.a||{})});
   r.docs.forEach(d=>{WH.rap[d.id]={...(d.data()||{})}});if(m.exists)WH.meta={...m.data()};WH.ok=true;
-  for(const[d,v]of Object.entries(WH.her)){if(!SLEEP[d]&&v.slaap_s)SLEEP[d]={dur:v.slaap_s,deep:v.diep_s||0,rem:v.rem_s||0,awake:v.wakker_s||0,sc:v.slaapscore??null,q:''}}
+  for(const[d,v]of Object.entries(WH.her)){if(!SLEEP[d]&&v.slaap_s)SLEEP[d]={dur:v.slaap_s,light:v.licht_s||null,deep:v.diep_s||0,rem:v.rem_s||0,awake:v.wakker_s||0,sc:v.slaapscore??null,q:''}}
  }catch(e){WH.err=true}finally{whRes()}render()}
 function whRows(res){const out=[];const walk=(v,dep)=>{if(!v||dep>7)return;if(typeof v==='string'){const t=v.trim();if(t[0]==='{'||t[0]==='[')try{walk(JSON.parse(t),dep+1)}catch{}return}
   if(Array.isArray(v)){v.forEach(x=>walk(x,dep+1));return}if(typeof v!=='object')return;
@@ -752,7 +757,7 @@ async function whSave(tab,upd){if(!db||!Object.keys(upd).length)return;const byM
  const key=tab==='act'?'a':'d';for(const[m,rows]of Object.entries(byM)){try{const ref=db.doc(WHC[tab]+'/'+m);const s=await ref.get();const cur=s.exists?{...((s.data()||{})[key]||{})}:{};
   for(const[k,v]of Object.entries(rows))cur[k]={...(cur[k]||{}),...v};await ref.set({[key]:cur,bijgewerkt_op:new Date().toISOString()});WH.docs[tab][m]=true}catch(e){}}}
 async function syncGarmin(){await WHP;if(!mcp)return;const start=ymd(addD(pd(today),-35)),upd={};const put=(d,o)=>{if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const c={};for(const[k,v]of Object.entries(o))if(v!=null&&v!==''&&!(typeof v==='number'&&!Number.isFinite(v)))c[k]=v;if(Object.keys(c).length)upd[d]={...(upd[d]||{}),...c,bron:'athletedata'}};
- for(const[d,n]of Object.entries(SLEEP))if(d>=start&&n&&n.dur)put(d,{slaap_s:n.dur,diep_s:n.deep||null,rem_s:n.rem||null,wakker_s:n.awake||null,slaapscore:n.sc});
+ for(const[d,n]of Object.entries(SLEEP))if(d>=start&&n&&n.dur)put(d,{slaap_s:n.dur,licht_s:n.light||null,diep_s:n.deep||null,rem_s:n.rem||null,wakker_s:n.awake||null,slaapscore:n.sc});
  const opt={cache:{staleTime:18e5,gcTime:864e5}},args={start_date:start,end_date:today,limit:60};
  const[hv,ds]=await Promise.allSettled([mcp.callTool('athletedata','garmin_get_hrv',args,opt),mcp.callTool('athletedata','garmin_get_daily_summaries',args,opt)]);
  if(hv.status==='fulfilled')whRows(hv.value).forEach(o=>put(whDate(o),{hrv:whNum(o.lastNightAvg,o.last_night_avg,o.hrv_avg,o.avg_ms,o.hrvValuesSummary)}));
@@ -939,9 +944,9 @@ function sleepLine(n){if(!n)return'';return `${hm(n.dur)} geslapen${n.sc!=null?`
 function parseSleep(res){const out=[],seen=new Set();
  const walk=(v,dep)=>{if(!v||dep>6)return;if(typeof v==='string'){const t=v.trim();if(t[0]==='{'||t[0]==='['){try{walk(JSON.parse(t),dep+1)}catch{const i=t.indexOf('{"records"');if(i>=0)try{walk(JSON.parse(t.slice(i)),dep+1)}catch{}}}return}
   if(Array.isArray(v)){v.forEach(x=>walk(x,dep+1));return}if(typeof v!=='object')return;
-  if(Array.isArray(v.columns)&&Array.isArray(v.rows)){const ci=n=>v.columns.indexOf(n);const W=ci('woke'),A=ci('asleep_min'),D=ci('deep_min'),R=ci('rem_min'),K=ci('awake_min'),S=ci('score');const by={};
-   v.rows.forEach(rw=>{if(!Array.isArray(rw))return;const d=String(rw[W]||'').slice(0,10);if(!d)return;const o=by[d]||(by[d]={calendarDate:d,durationInSeconds:0,deepSleepDurationInSeconds:0,remSleepInSeconds:0,awakeDurationInSeconds:0,overallSleepScore:{value:null}});
-    o.durationInSeconds+=(+rw[A]||0)*60;o.deepSleepDurationInSeconds+=(+rw[D]||0)*60;o.remSleepInSeconds+=(+rw[R]||0)*60;o.awakeDurationInSeconds+=(+rw[K]||0)*60;if(rw[S]!=null&&Number.isFinite(+rw[S]))o.overallSleepScore.value=Math.max(o.overallSleepScore.value??0,+rw[S])});
+  if(Array.isArray(v.columns)&&Array.isArray(v.rows)){const ci=n=>v.columns.indexOf(n);const W=ci('woke'),A=ci('asleep_min'),D=ci('deep_min'),R=ci('rem_min'),LI=ci('light_min'),K=ci('awake_min'),S=ci('score');const by={};
+   v.rows.forEach(rw=>{if(!Array.isArray(rw))return;const d=String(rw[W]||'').slice(0,10);if(!d)return;const o=by[d]||(by[d]={calendarDate:d,durationInSeconds:0,deepSleepDurationInSeconds:0,lightSleepDurationInSeconds:0,remSleepInSeconds:0,awakeDurationInSeconds:0,overallSleepScore:{value:null}});
+    o.durationInSeconds+=(+rw[A]||0)*60;o.deepSleepDurationInSeconds+=(+rw[D]||0)*60;o.remSleepInSeconds+=(+rw[R]||0)*60;if(LI>=0)o.lightSleepDurationInSeconds+=(+rw[LI]||0)*60;o.awakeDurationInSeconds+=(+rw[K]||0)*60;if(rw[S]!=null&&Number.isFinite(+rw[S]))o.overallSleepScore.value=Math.max(o.overallSleepScore.value??0,+rw[S])});
    Object.values(by).forEach(o=>{if(!seen.has(o.calendarDate)){seen.add(o.calendarDate);out.push(o)}});return}
   if(v.calendarDate&&(v.durationInSeconds!=null||v.overallSleepScore||v.sleepTimeSeconds!=null)){if(!seen.has(v.calendarDate)){seen.add(v.calendarDate);out.push(v)}return}
   for(const k in v)if(k!=='_meta')walk(v[k],dep+1)};
@@ -951,7 +956,7 @@ async function loadSleep(){if(!mcp)return;sleepMsg='';let done=false;const to=se
  try{const res=await mcp.callTool('athletedata','garmin_get_sleep',{start_date:ymd(addD(pd(today),-34)),end_date:today,limit:60},{cache:{staleTime:18e5,gcTime:864e5}});done=true;
   const recs=parseSleep(res);
   recs.forEach(r=>{const d=String(r.calendarDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const os=r.overallSleepScore||{};const sv=typeof os==='number'?os:os.value;
-   SLEEP[d]={dur:+(r.durationInSeconds??r.sleepTimeSeconds)||0,deep:+(r.deepSleepDurationInSeconds??r.deepSleepSeconds)||0,rem:+(r.remSleepInSeconds??r.remSleepSeconds)||0,awake:+(r.awakeDurationInSeconds??r.awakeSleepSeconds)||0,sc:sv!=null&&Number.isFinite(+sv)?+sv:null,q:String(os.qualifierKey||'')}});
+   SLEEP[d]={dur:+(r.durationInSeconds??r.sleepTimeSeconds)||0,deep:+(r.deepSleepDurationInSeconds??r.deepSleepSeconds)||0,light:+(r.lightSleepDurationInSeconds??r.lightSleepSeconds)||null,rem:+(r.remSleepInSeconds??r.remSleepSeconds)||0,awake:+(r.awakeDurationInSeconds??r.awakeSleepSeconds)||0,sc:sv!=null&&Number.isFinite(+sv)?+sv:null,q:String(os.qualifierKey||'')}});
   sleepMsg=recs.length?'':'Garmin gaf antwoord, maar er zaten geen nachten in voor de laatste 5 weken.';LS.set('sleep',SLEEP)}
  catch(e){done=true;const c=e&&e.code;sleepMsg=c==='server_not_connected'||c==='not_granted'?'Garmin (athletedata) is niet gekoppeld of niet toegestaan voor deze app.':c==='needs_reauth'?'Garmin moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':'Slaap ophalen uit Garmin lukte niet'+(c?' ('+c+')':'')+'.'}
  finally{clearTimeout(to)}
@@ -991,7 +996,38 @@ function renderMsChart(){const days=[];for(let i=27;i>=0;i--)days.push(ymd(addD(
  if(!out.length)out.push(all.length?'Nog even doorgaan met inchecken. Na een paar weken zie je hier wat jou goed doet.':'Nog geen check-ins. Begin vandaag hierboven.');
  const sd=all.filter(d=>SLEEP[d]&&SLEEP[d].sc!=null),g1=sd.filter(d=>SLEEP[d].sc>=75),g0=sd.filter(d=>SLEEP[d].sc<75);if(g1.length>=3&&g0.length>=3)out.splice(out.length-(out.at(-1).includes('cutbox')?1:0),0,`Na een goede nacht (Garmin-score 75+) was je stemming <b>${nlN(av(g1).toFixed(1))}</b>, na een mindere nacht <b>${nlN(av(g0).toFixed(1))}</b>.`);
  $('msSum').innerHTML=out.map(x=>`<p>${x}</p>`).join('');renderSleepChart(days,km)}
-function renderSleepChart(days,km){const el=$('slChart');const has=days.filter(d=>SLEEP[d]);if(!has.length){el.innerHTML=`<p class="note">${esc(sleepMsg||(mcp?'Slaap wordt uit Garmin gehaald…':'Slaap uit Garmin is beschikbaar als de app in claude.ai open staat met je Garmin gekoppeld.'))}</p>`;return}
+let slRng=28,slSel=null;
+const PHC={deep:'#1b2f8a',light:'#7fa6f0',rem:'#9b59d0',awake:'#c9ced8'},PHN={deep:'Diep',light:'Licht',rem:'REM',awake:'Wakker'};
+function phOf(n){const deep=+n.deep||0,rem=+n.rem||0,dur=+n.dur||0;const light=n.light!=null&&+n.light>0?+n.light:Math.max(0,dur-deep-rem);return{deep,light,rem,awake:+n.awake||0,dur:deep+light+rem||dur,sc:n.sc}}
+function renderPhases(){const el=$('slPh');if(!el)return;const keys=Object.keys(SLEEP).filter(d=>SLEEP[d]&&SLEEP[d].dur).sort();
+ if(!keys.length){el.innerHTML='<p class="note">Nog geen slaapgegevens.</p>';$('slPhDet').innerHTML='';return}
+ const from=slRng?ymd(addD(pd(today),-slRng+1)):keys[0];const ks=keys.filter(d=>d>=from);
+ const wk=ks.length>120;let items;
+ if(wk){const g={};ks.forEach(d=>{const m=ymd(addD(pd(d),-((pd(d).getDay()+6)%7)));(g[m]||(g[m]=[])).push(d)});
+  items=Object.entries(g).map(([m,ds])=>{const a={deep:0,light:0,rem:0,awake:0,dur:0,sc:0,scn:0};ds.forEach(d=>{const p=phOf(SLEEP[d]);for(const k of['deep','light','rem','awake','dur'])a[k]+=p[k];if(p.sc!=null){a.sc+=p.sc;a.scn++}});
+   const n=ds.length;return{key:m,lab:'week van '+nlD(m),n,deep:a.deep/n,light:a.light/n,rem:a.rem/n,awake:a.awake/n,dur:a.dur/n,sc:a.scn?Math.round(a.sc/a.scn):null}})}
+ else items=ks.map(d=>({key:d,lab:'nacht naar '+DAG[(pd(d).getDay()+6)%7]+' '+nlD(d),n:1,...phOf(SLEEP[d])}));
+ const W=Math.max(320,Math.min(860,el.clientWidth||600)),H=200,L=34,R=8,T=8,B=26,bw=(W-L-R)/items.length,mxh=Math.max(10,...items.map(x=>(x.dur+x.awake)/3600));const y=h=>T+(mxh-h)/mxh*(H-T-B);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Slaapfasen per ${wk?'week (gemiddeld per nacht)':'nacht'}">`;
+ [0,4,8].forEach(h=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(h)}" y2="${y(h)}" stroke="#e3e6ee"/><text x="${L-5}" y="${y(h)+4}" text-anchor="end" font-size="11" fill="#5b6375">${h}u</text>`});
+ let lastM='',lastX=-99;items.forEach((it,i)=>{const x=L+i*bw;let acc=0;const w=Math.max(1,bw*(bw>4?.78:1));
+  ['deep','light','rem','awake'].forEach(k=>{const h=it[k]/3600;if(h<=0)return;s+=`<rect x="${(x+(bw-w)/2).toFixed(1)}" y="${y(acc+h).toFixed(1)}" width="${w.toFixed(1)}" height="${(y(acc)-y(acc+h)).toFixed(1)}" fill="${PHC[k]}"${slSel===it.key?' stroke="#f26b1d" stroke-width="1.5"':''}/>`;acc+=h});
+  s+=`<rect data-ph="${i}" x="${x.toFixed(1)}" y="${T}" width="${bw.toFixed(1)}" height="${H-T-B}" fill="transparent" style="cursor:pointer"><title>${it.lab}: ${hm(it.dur)} slaap</title></rect>`;
+  const m=it.key.slice(0,7);const tick=items.length<=35?((pd(it.key).getDay()+6)%7===0||wk):m!==lastM;if(tick&&x-lastX>26){lastX=x;s+=`<text x="${(x+bw/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#5b6375">${items.length<=35||wk&&items.length<=20?nlD(it.key):pd(it.key).toLocaleDateString('nl-NL',{month:'short'})}</text>`}lastM=m});
+ const tot={deep:0,light:0,rem:0,awake:0,dur:0};items.forEach(it=>{for(const k in tot)tot[k]+=it[k]*it.n});const N=items.reduce((a,b)=>a+b.n,0);
+ const pc=k=>Math.round(tot[k]/tot.dur*100);
+ el.innerHTML=s+`</svg><div class="legend">${['deep','light','rem','awake'].map(k=>`<span><i style="background:${PHC[k]}"></i>${PHN[k]}</span>`).join('')}</div>
+  <p class="note">${wk?'Elke balk is een week: gemiddeld per nacht. ':''}Tik op een balk voor de cijfers. ${N} nachten sinds ${nlD(ks[0])} ${ks[0].slice(0,4)}.</p>
+  <div class="scroll"><table><thead><tr><th>Gemiddeld per nacht</th><th class="n">Tijd</th><th class="n">Deel van je slaap</th><th>Richtwaarde</th></tr></thead><tbody>
+  <tr><td><b>Totaal geslapen</b></td><td class="n">${hm(tot.dur/N)}</td><td></td><td class="note">7–9 uur</td></tr>
+  <tr><td><i class="sw" style="background:${PHC.deep}"></i>Diep</td><td class="n">${hm(tot.deep/N)}</td><td class="n">${pc('deep')}%</td><td class="note">ca. 13–23%</td></tr>
+  <tr><td><i class="sw" style="background:${PHC.light}"></i>Licht</td><td class="n">${hm(tot.light/N)}</td><td class="n">${pc('light')}%</td><td class="note">ca. 50–60%</td></tr>
+  <tr><td><i class="sw" style="background:${PHC.rem}"></i>REM</td><td class="n">${hm(tot.rem/N)}</td><td class="n">${pc('rem')}%</td><td class="note">ca. 20–25%</td></tr>
+  <tr><td><i class="sw" style="background:${PHC.awake}"></i>Wakker</td><td class="n">${hm(tot.awake/N)}</td><td></td><td class="note">zo weinig mogelijk</td></tr></tbody></table></div>`;
+ el._items=items;const sel=items.find(x=>x.key===slSel)||items.at(-1);phDet(sel)}
+function phDet(it){if(!it){$('slPhDet').innerHTML='';return}const t=it.dur||1;
+ $('slPhDet').innerHTML=`<div class="cutbox" style="background:#f4f6fb"><b>${esc(it.lab)}</b>${it.n>1?` (${it.n} nachten)`:''}: ${hm(it.dur)} geslapen${it.sc!=null?` · score <b>${it.sc}</b>`:''}<br>${['deep','light','rem'].map(k=>`${PHN[k]} <b>${hm(it[k])}</b> (${Math.round(it[k]/t*100)}%)`).join(' · ')} · wakker ${hm(it.awake)}</div>`}
+function renderSleepChart(days,km){renderPhases();const el=$('slChart');const has=days.filter(d=>SLEEP[d]);if(!has.length){el.innerHTML=`<p class="note">${esc(sleepMsg||(mcp?'Slaap wordt uit Garmin gehaald…':'Slaap uit Garmin is beschikbaar als de app in claude.ai open staat met je Garmin gekoppeld.'))}</p>`;return}
  const W=Math.max(320,Math.min(860,(el.clientWidth||600))),H=170,L=34,R=8,T=8,B=26,bw=(W-L-R)/28,mxh=10;const y=h=>T+(mxh-h)/mxh*(H-T-B);
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Uren slaap per nacht uit Garmin, laatste 4 weken"><rect x="${L}" y="${y(9)}" width="${W-L-R}" height="${y(7)-y(9)}" fill="#2e9e5b" opacity=".08"/>`;
  [0,4,7,9].forEach(h=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(h)}" y2="${y(h)}" stroke="#e3e6ee"/><text x="${L-5}" y="${y(h)+4}" text-anchor="end" font-size="11" fill="#5b6375">${h}u</text>`});
@@ -1008,6 +1044,8 @@ $('ciNote').addEventListener('input',e=>{CI[ciDay]={...(CI[ciDay]||{}),n:e.targe
 $('ciPrev').addEventListener('click',()=>{ciDay=ymd(addD(pd(ciDay),-1));renderCI()});
 $('ciNext').addEventListener('click',()=>{if(ciDay<today){ciDay=ymd(addD(pd(ciDay),1));renderCI()}});
 
+$('slRng').addEventListener('change',e=>{slRng=+e.target.value;slSel=null;renderPhases()});
+$('slPh').addEventListener('click',e=>{const r=e.target.closest('[data-ph]');if(!r)return;const it=$('slPh')._items[+r.dataset.ph];slSel=it.key;renderPhases()});
 /* boot */
 const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;const lf=LS.get('food');if(lf)Object.assign(FOOD,lf);const lm=LS.get('ms');if(lm)MS={...MS_DEF,...lm};const lc=LS.get('ci');if(lc)CI=lc;const lsl=LS.get('sleep');if(lsl)SLEEP=lsl;
 mergeRuns();render();
