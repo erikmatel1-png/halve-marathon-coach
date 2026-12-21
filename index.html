@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--ink:light-dark(#17181b,#eeeeec);--mut:light-dark(#62656c,#a2a5ab);--line:light-dark(#e4e4e2,#2b2d31);--card:light-dark(#f5f5f3,#1b1c1f);--red:#c8402a;--redd:light-dark(#a8311e,#e0634c);--lime:light-dark(#3f7d00,#b6ef3c);--z1:#9aa3ad;--z2:#3d8fd6;--z3:#f2b233;--z4:#e2672c;--z5:#b3261e;--ok:light-dark(#2f7a12,#8fd65a);--bad:light-dark(#b3261e,#ff7b6b)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--ink:light-dark(#17181b,#eeeeec);--mut:light-dark(#62656c,#a2a5ab);--line:light-dark(#e4e4e2,#2b2d31);--card:light-dark(#f5f5f3,#1b1c1f);--red:#1f4fd1;--redd:light-dark(#1f4fd1,#7f9dff);--acc:#f26b1d;--lime:light-dark(#3f7d00,#b6ef3c);--z1:#9aa3ad;--z2:#3d8fd6;--z3:#f2b233;--z4:#e2672c;--z5:#b3261e;--ok:light-dark(#2f7a12,#8fd65a);--bad:light-dark(#b3261e,#ff7b6b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -29,7 +29,7 @@ header{background:var(--red);color:#fff;background-image:repeating-linear-gradie
 nav{display:flex;gap:6px;padding:0 0 12px;flex-wrap:wrap}
 nav a{color:#fff;text-decoration:none;font-weight:600;padding:10px 14px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center;background:rgba(0,0,0,.14)}
 nav a[aria-current=page]{background:#fff;color:var(--red)}
-nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f26b1d;outline-offset:2px}
 .sync{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;font-size:14px;color:var(--mut);border-bottom:1px solid var(--line)}
 .sync b{color:var(--ink)}
 button{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
@@ -51,7 +51,7 @@ section.view{display:none}section.view.on{display:block}
 .day{font-family:"Barlow Condensed";font-weight:700;font-size:20px;line-height:1.1}
 .day small{display:block;font:500 13px Barlow;color:var(--mut)}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:5px;color:#fff;margin-right:6px}
-.t-rustig{background:#3d8fd6}.t-duur{background:#2a6aa8}.t-interval{background:#b3261e}.t-tempo{background:#e2672c}.t-racetempo{background:#c8402a}.t-test{background:#6b2fb3}.t-race{background:#17181b}
+.t-rustig{background:#3d8fd6}.t-duur{background:#2a6aa8}.t-interval{background:#b3261e}.t-tempo{background:#e2672c}.t-racetempo{background:#f26b1d}.t-test{background:#6b2fb3}.t-race{background:#17181b}
 .st{font-size:13px;font-weight:700;padding:3px 8px;border-radius:5px;white-space:nowrap}
 .st.done{background:light-dark(#e3f3d8,#1f3315);color:var(--ok)}.st.miss{background:light-dark(#fbe3e0,#3a1a17);color:var(--bad)}.st.plan{background:var(--line);color:var(--mut)}.st.today{background:var(--red);color:#fff}
 .act{font-size:14px;color:var(--mut);margin-top:4px}
@@ -129,7 +129,7 @@ textarea{min-height:150px;line-height:1.5}
  <section class="view" id="v-schema">
   <h2>16 weken naar 11 april</h2>
   <p class="note">Gekleurd blokje = gelopen, rood kruisje = gemist, doorzichtig = nog te gaan. Klik op een week voor de trainingen, tempo's en hartslag. Je kunt elke training ook zelf afvinken of overslaan.</p>
-  <div class="legend"><span><i style="background:#3d8fd6"></i>Rustig</span><span><i style="background:#2a6aa8"></i>Duurloop</span><span><i style="background:#b3261e"></i>Interval</span><span><i style="background:#e2672c"></i>Tempo</span><span><i style="background:#c8402a"></i>Racetempo</span><span><i style="background:#6b2fb3"></i>Test</span><span><i style="background:#17181b"></i>Wedstrijd</span></div>
+  <div class="legend"><span><i style="background:#3d8fd6"></i>Rustig</span><span><i style="background:#2a6aa8"></i>Duurloop</span><span><i style="background:#b3261e"></i>Interval</span><span><i style="background:#e2672c"></i>Tempo</span><span><i style="background:#f26b1d"></i>Racetempo</span><span><i style="background:#6b2fb3"></i>Test</span><span><i style="background:#17181b"></i>Wedstrijd</span></div>
   <div class="weeks" id="weeks"></div>
   <div class="card detail" id="weekDetail"></div>
  </section>
@@ -141,7 +141,7 @@ textarea{min-height:150px;line-height:1.5}
    <div><label for="rng">Vanaf</label><select id="rng"><option value="2024-01-01">2024</option><option value="2025-01-01">2025</option><option value="2026-01-01" selected>2026</option><option value="2026-09-01">Laatste maanden</option></select></div>
    <div><label for="fut">Doelen vooruit tonen</label><select id="fut"><option value="1" selected>Ja, schema tot 11 april</option><option value="0">Nee</option></select></div>
   </div>
-  <div class="legend"><span><i style="background:var(--red)"></i>Gelopen km</span><span><i style="background:light-dark(#d9d9d6,#3a3c41)"></i>Doel-km uit schema</span><span><i style="background:var(--z2)"></i>Gem. hartslag (rechter as)</span></div>
+  <div class="legend"><span><i style="background:var(--acc)"></i>Gelopen km</span><span><i style="background:light-dark(#d9d9d6,#3a3c41)"></i>Doel-km uit schema</span><span><i style="background:var(--z2)"></i>Gem. hartslag (rechter as)</span></div>
   <p class="note">Klik op een staaf (of gebruik de pijltjestoetsen) voor de cijfers van die periode.</p>
   <div class="card"><svg id="trendChart" width="100%" height="320" role="img" tabindex="0" aria-label="Kilometers en hartslag per periode, klik op een periode voor details"></svg><div id="trendDetail" aria-live="polite"></div></div>
   <div class="card" style="margin-top:16px"><div class="scroll"><table id="trendTable"></table></div></div>
@@ -273,7 +273,7 @@ function buildPlan(){PLAN=RAW.map(([w,ss,lab])=>{const mon=ymd(addD(pd(PLAN_STAR
  s.txt=(x||'').replace(/\{(\w+)\}/g,(_,k)=>G[k]||'');return s})}})}
 const sessTitle=s=>({rustig:'Rustig',duur:'Duurloop',interval:'Interval',tempo:'Tempoloop',racetempo:'Racetempo',test:'Test',race:'Wedstrijd'}[s.type])+' '+kmf(s.km)+' km';
 const sessLetter={rustig:'R',duur:'D',interval:'I',tempo:'T',racetempo:'P',test:'X',race:'W'};
-const typeCol={rustig:'#3d8fd6',duur:'#2a6aa8',interval:'#b3261e',tempo:'#e2672c',racetempo:'#c8402a',test:'#6b2fb3',race:'#17181b'};
+const typeCol={rustig:'#3d8fd6',duur:'#2a6aa8',interval:'#b3261e',tempo:'#e2672c',racetempo:'#f26b1d',test:'#6b2fb3',race:'#17181b'};
 
 /* overrides */
 let OV={};
@@ -376,9 +376,9 @@ function renderTrends(){const p=$('per').value,from=$('rng').value;const A=aggre
  let g='';for(let i=0;i<=4;i++){const v=mx/4*i;g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`;const hv=hmin+(hmax-hmin)/4*i;g+=`<text x="${W-r+6}" y="${yh(hv)+4}">${Math.round(hv)}</text>`}
  const step=Math.ceil(A.length/(W/56));
  A.forEach((a,i)=>{const x=l+i*bw;const fut=a.k>periodKey(today,p);
-  if(i===selT)g+=`<rect x="${x+1}" y="${t}" width="${bw-2}" height="${ih}" fill="#c8402a" opacity=".1" rx="3"/>`;
+  if(i===selT)g+=`<rect x="${x+1}" y="${t}" width="${bw-2}" height="${ih}" fill="#f26b1d" opacity=".1" rx="3"/>`;
   if(a.plan)g+=`<rect x="${x+bw*.12}" y="${y(a.plan)}" width="${bw*.76}" height="${y(0)-y(a.plan)}" fill="light-dark(#d9d9d6,#3a3c41)" rx="2"><title>Doel ${kmf(a.plan)} km</title></rect>`;
-  if(a.km)g+=`<rect x="${x+bw*.24}" y="${y(a.km)}" width="${bw*.52}" height="${y(0)-y(a.km)}" fill="#c8402a" rx="2"><title>${periodLabel(a.k,p)}: ${kmf(a.km)} km, ${a.n} runs</title></rect>`;
+  if(a.km)g+=`<rect x="${x+bw*.24}" y="${y(a.km)}" width="${bw*.52}" height="${y(0)-y(a.km)}" fill="#f26b1d" rx="2"><title>${periodLabel(a.k,p)}: ${kmf(a.km)} km, ${a.n} runs</title></rect>`;
   if(i%step===0)g+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle"${fut?' opacity=".6"':''}>${periodLabel(a.k,p)}</text>`});
  const pts=A.map((a,i)=>a.hrT?[l+i*bw+bw/2,yh(a.hrS/a.hrT)]:null);let path='';pts.forEach(q=>{if(q)path+=(path?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)});
  g+=`<path d="${path}" fill="none" stroke="#3d8fd6" stroke-width="2.5"/>`+pts.filter(Boolean).map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#3d8fd6"/>`).join('');
@@ -419,22 +419,22 @@ function renderHR(){const z=zones();const from=ymd(addD(pd(monday(today)),-19*7)
  for(let i=0;i<=4;i++){const v=vmin+(vmax-vmin)/4*i;g2+=`<line x1="${l2}" x2="${W2-10}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${l2-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`}
  for(const yr of['2024','2025','2026','2027']){const x=X(yr+'-01-01');if(x<=W2-10)g2+=`<text x="${x+4}" y="${H2-8}">${yr}</text><line x1="${x}" x2="${x}" y1="10" y2="${H2-30}" stroke="currentColor" opacity=".15"/>`}
  g2+=E.map(e=>`<circle cx="${X(e.d).toFixed(1)}" cy="${Y(e.v).toFixed(1)}" r="3" fill="#3d8fd6" opacity=".55"><title>${nlD(e.d)} ${e.d.slice(0,4)}: ${e.v.toFixed(2)} m/slag</title></circle>`).join('');
- let path='';E.forEach((e,i)=>{const w=E.slice(Math.max(0,i-5),i+1);const m=w.reduce((a,b)=>a+b.v,0)/w.length;path+=(i?'L':'M')+X(e.d).toFixed(1)+' '+Y(m).toFixed(1)});g2+=`<path d="${path}" fill="none" stroke="#c8402a" stroke-width="2.5"/>`;s2.innerHTML=g2;
+ let path='';E.forEach((e,i)=>{const w=E.slice(Math.max(0,i-5),i+1);const m=w.reduce((a,b)=>a+b.v,0)/w.length;path+=(i?'L':'M')+X(e.d).toFixed(1)+' '+Y(m).toFixed(1)});g2+=`<path d="${path}" fill="none" stroke="#f26b1d" stroke-width="2.5"/>`;s2.innerHTML=g2;
  const pz=[['Z1 herstel','tot '+z[0]],['Z2 rustig / duurloop',(z[0]+1)+'–'+z[1]],['Z3 middengebied',(z[1]+1)+'–'+z[2]],['Z4 drempel / racetempo',(z[2]+1)+'–'+z[3]],['Z5 interval',(z[3]+1)+'+']];
  $('zoneTable').innerHTML='<table><thead><tr><th>Zone</th><th class="n">bpm</th></tr></thead><tbody>'+pz.map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')+'</tbody></table><p class="note">'+(+G.max>150?'Op basis van je ingevulde max hartslag '+esc(G.max)+'.':'Strava schat deze zones op je leeftijd. Vul je echte max in onder Doelen.')+'</p>'}
 
 /* compare */
 const RACES=[['2024','2024-04-21','Halve marathon 2024 (PR)'],['2025','2025-11-16','Bommelasloop 2025'],['2026','2026-04-12','Marathon 2026'],['2027',null,'Halve marathon 2027']];
-function renderCompare(){const svg=$('cumChart');const W=svg.clientWidth||700,H=300,l=44,t=12,b=34;const cols={'2024':'#9aa3ad','2025':'#3d8fd6','2026':'#e2672c','2027':'#c8402a'};
+function renderCompare(){const svg=$('cumChart');const W=svg.clientWidth||700,H=300,l=44,t=12,b=34;const cols={'2024':'#9aa3ad','2025':'#3d8fd6','2026':'#e2672c','2027':'#f26b1d'};
  const series=RACES.map(([y,d,n])=>{d=d||G.date;const start=ymd(addD(pd(d),-112));const pts=[];let cum=0;for(let i=0;i<=16;i++){const ws=ymd(addD(pd(start),(i-1)*7)),we=ymd(addD(pd(start),i*7-1));if(i>0){if(y==='2027'&&ws>today)break;cum+=runs.filter(r=>r.d>=ws&&r.d<=we&&r.d<=d).reduce((a,r)=>a+r.km,0)}pts.push([i,cum])}return{y,n,pts,start,d}});
  let pc=0;const plan=[[0,0]];PLAN.forEach((w,i)=>{pc+=w.s.reduce((a,s)=>a+s.km,0);plan.push([i+1,pc])});
  const mx=Math.max(100,...series.flatMap(s=>s.pts.map(p=>p[1])),pc)*1.08;const x=i=>l+i/16*(W-l-14),y=v=>t+(H-t-b)-v/mx*(H-t-b);let g='';
  for(let i=0;i<=5;i++){const v=mx/5*i;g+=`<line x1="${l}" x2="${W-14}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
  for(let i=0;i<=16;i+=2)g+=`<text x="${x(i)}" y="${H-12}" text-anchor="middle">${i===16?'race':'-'+(16-i)+' wk'}</text>`;
- g+=`<path d="${plan.map((p,i)=>(i?'L':'M')+x(p[0])+' '+y(p[1])).join('')}" fill="none" stroke="#c8402a" stroke-width="2" stroke-dasharray="6 5"/>`;
+ g+=`<path d="${plan.map((p,i)=>(i?'L':'M')+x(p[0])+' '+y(p[1])).join('')}" fill="none" stroke="#f26b1d" stroke-width="2" stroke-dasharray="6 5"/>`;
  for(const s of series)g+=`<path d="${s.pts.map((p,i)=>(i?'L':'M')+x(p[0])+' '+y(p[1])).join('')}" fill="none" stroke="${cols[s.y]}" stroke-width="${s.y==='2027'?4:2.5}"/>`+(s.pts.length>1?`<text x="${x(s.pts.at(-1)[0])-4}" y="${y(s.pts.at(-1)[1])-6}" text-anchor="end" style="fill:${cols[s.y]};font-weight:700">${s.y} · ${Math.round(s.pts.at(-1)[1])} km</text>`:'');
- g+=`<text x="${x(16)-4}" y="${y(pc)-6}" text-anchor="end" style="fill:#c8402a">schema ${Math.round(pc)} km</text>`;svg.innerHTML=g;
- $('cumLegend').innerHTML=series.map(s=>`<span><i style="background:${cols[s.y]}"></i>${esc(s.n)}</span>`).join('')+'<span><i style="background:#c8402a;opacity:.5"></i>Schema 2027 (stippel)</span>';
+ g+=`<text x="${x(16)-4}" y="${y(pc)-6}" text-anchor="end" style="fill:#f26b1d">schema ${Math.round(pc)} km</text>`;svg.innerHTML=g;
+ $('cumLegend').innerHTML=series.map(s=>`<span><i style="background:${cols[s.y]}"></i>${esc(s.n)}</span>`).join('')+'<span><i style="background:#f26b1d;opacity:.5"></i>Schema 2027 (stippel)</span>';
  // year table
  const yrs=['2024','2025','2026','2027'];const rows=yrs.map(yr=>{const R=runs.filter(r=>r.d.startsWith(yr));const km=R.reduce((a,r)=>a+r.km,0);const wk=new Map();R.forEach(r=>{const k=monday(r.d);wk.set(k,(wk.get(k)||0)+r.km)});const H=R.filter(r=>r.hr);const ht=H.reduce((a,r)=>a+r.s,0);const zt=[0,0,0,0,0];H.forEach(r=>zoneMin(r).forEach((v,i)=>zt[i]+=v));const zs=zt.reduce((a,b)=>a+b,0)||1;const cads=R.filter(r=>r.cad);
   return[yr,R.length,kmf(km),wk.size,kmf(Math.max(0,...wk.values())),kmf(Math.max(0,...R.map(r=>r.km))),km?fmtP(R.reduce((a,r)=>a+r.s,0)/km):'–',ht?Math.round(H.reduce((a,r)=>a+r.hr*r.s,0)/ht):'–',H.length?Math.round((zt[0]+zt[1])/zs*100)+'% / '+Math.round(zt[2]/zs*100)+'% / '+Math.round((zt[3]+zt[4])/zs*100)+'%':'–',cads.length?Math.round(cads.reduce((a,r)=>a+r.cad,0)/cads.length):'–']});
