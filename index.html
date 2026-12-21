@@ -241,7 +241,9 @@ textarea{min-height:150px;line-height:1.5}
     <div><label for="g-runs">Runs per week</label><input id="g-runs" type="number" min="1" max="7"></div>
     <div><label for="g-easy">Rustig: hartslag onder (bpm)</label><input id="g-easy" type="number"></div>
     <div><label for="g-easyshare">Aandeel rustige km (%)</label><input id="g-easyshare" type="number" min="50" max="100"></div>
-    <div><label for="g-cad">Cadans-doel (spm)</label><input id="g-cad" type="number"></div>
+    <div><label for="g-cadE">Cadans rustig, week 1–3 (spm)</label><input id="g-cadE" type="number"></div>
+    <div><label for="g-cadE2">Cadans rustig, vanaf week 4 (spm)</label><input id="g-cadE2" type="number"></div>
+    <div><label for="g-cadF">Cadans snel en racetempo (spm)</label><input id="g-cadF" type="number"></div>
     <div><label for="g-str">Krachttrainingen per week</label><input id="g-str" type="number" min="0" max="7"></div>
     <div><label for="g-max">Max hartslag (bpm)</label><input id="g-max" type="number"></div>
    </div>
@@ -283,10 +285,12 @@ const DEF={int:`Ik loop op zondag 11 april 2027 een halve marathon en wil mijn P
 - Cadans omhoog naar 170 tot 172 spm.
 - 2 keer kracht per week, zwaar beenwerk niet vlak voor een kwaliteitstraining.
 - Generale repetitie: 10 mijl Haaksbergen op 21 maart, onder 1:19:30.`,
-race:'Halve marathon',date:'2027-04-11',target:'1:45:00',tune:'10 mijl Haaksbergen',tdate:'2027-03-21',ttarget:'1:19:30','5k':'23:15',runs:4,easy:150,easyshare:80,cad:171,str:2,max:''};
+race:'Halve marathon',date:'2027-04-11',target:'1:45:00',tune:'10 mijl Haaksbergen',tdate:'2027-03-21',ttarget:'1:19:30','5k':'23:15',runs:4,easy:150,easyshare:80,cadE:166,cadE2:168,cadF:172,str:2,max:''};
 let G={...DEF};
 const ZS={hr:[122,151,166,181]};
 function zones(){const m=+G.max;if(m>150)return[Math.round(m*.6),Math.round(m*.77),Math.round(m*.85),Math.round(m*.92)];return ZS.hr}
+const isEasyType=t=>t==='rustig'||t==='duur';
+function cadFor(r,s){s=s||(r&&sessForRun(r.id));const easy=s?isEasyType(s.type):(r?r.s/r.km>=330:true);const d=s?s.date:r?r.d:today;if(!easy)return +G.cadF||172;return d>=ymd(addD(pd(PLAN_START),21))?(+G.cadE2||168):(+G.cadE||166)}
 function zoneOf(h){const z=zones();return h<=z[0]?1:h<=z[1]?2:h<=z[2]?3:h<=z[3]?4:5}
 
 /* plan */
@@ -335,7 +339,7 @@ function status(s,M){const o=OV[s.key];if(o==='done')return'done';if(o==='skip')
 function checks(s,r){if(!r)return[];const p=r.s/r.km;const out=[];
  if(s.pace){const ok=p>=s.pace[0]-10;out.push([ok,'tempo '+fmtP(p)+(ok?' rustig genoeg':' te snel (doel '+fmtP(s.pace[0])+'–'+fmtP(s.pace[1])+')')])}
  if(s.hr&&r.hr){const ok=r.hr<=s.hr[1]+2;out.push([ok,'hartslag '+r.hr+(ok?' in zone':' te hoog (max '+s.hr[1]+')')])}
- if(r.cad){const ok=r.cad>=(+G.cad||170)-2;out.push([ok,'cadans '+Math.round(r.cad)])}
+ if(r.cad){const cg=cadFor(r,s);const ok=r.cad>=cg-1;out.push([ok,'cadans '+Math.round(r.cad)+(ok?'':' (doel '+cg+')')])}
  out.push([r.km>=s.km*.85,kmf(r.km)+' van '+kmf(s.km)+' km']);return out}
 
 /* ---------- predictions ---------- */
@@ -374,7 +378,7 @@ function goalStats(M){const out=[];const g=G;
  out.push(['Trainingen volgens schema',due.length?done+' van '+due.length:'start '+nlD(PLAN_START),due.length?done/due.length:0]);
  const L=last4();const hrR=L.filter(r=>r.hr);const easyKm=hrR.filter(r=>r.hr<=(+g.easy||150)).reduce((a,r)=>a+r.km,0),totKm=hrR.reduce((a,r)=>a+r.km,0);
  const sh=totKm?easyKm/totKm*100:0;out.push(['Rustige km (onder '+g.easy+' bpm), laatste 4 weken',Math.round(sh)+'% · doel '+g.easyshare+'%',Math.min(1,sh/(+g.easyshare||80))]);
- const cads=L.filter(r=>r.cad);const cad=cads.length?cads.reduce((a,r)=>a+r.cad,0)/cads.length:0;out.push(['Cadans, laatste 4 weken',Math.round(cad)+' spm · doel '+g.cad,cad?Math.min(1,(cad-150)/((+g.cad||171)-150)):0]);
+ const cads=L.filter(r=>r.cad&&r.s/r.km>=330);const cad=cads.length?cads.reduce((a,r)=>a+r.cad,0)/cads.length:0;const cg=cadFor(null,{type:'rustig',date:today});out.push(['Cadans rustige runs, laatste 4 weken',Math.round(cad)+' spm · doel '+cg,cad?Math.min(1,(cad-150)/(cg-150)):0]);
  const t=parseT(g.target),pr=prediction();if(t&&pr)out.push(['Voorspelling halve (schatting) tegen doel',fmtT(pr.p)+' · doel '+g.target,Math.min(1,t/pr.p)]);
  const toLong=Math.max(0,...runs.filter(r=>r.d>=PLAN_START).map(r=>r.km));out.push(['Langste run sinds start schema',kmf(toLong)+' km · doel 18 km',Math.min(1,toLong/18)]);
  return out}
@@ -589,7 +593,7 @@ function renderRunCmp(){const a=runs.find(r=>r.id===$('runA').value),b=runs.find
  $('runCmp').innerHTML=`<div class="cmp"><span></span><b>A · ${nlD(a.d)} ${a.d.slice(0,4)}</b><b>B · ${nlD(b.d)} ${b.d.slice(0,4)}</b></div>`+M.map(([l,f,fm,better])=>{const va=f(a)||0,vb=f(b)||0,mx=Math.max(va,vb)||1;const win=better&&va&&vb&&va!==vb?((better>0)===(va>vb)?'a':'b'):'';return`<div class="cmp"><span>${l}</span><div><div${win==='a'?' style="font-weight:700"':''}>${esc(fm(f(a)))}</div>${bar(va/mx,'#3d8fd6')}</div><div><div${win==='b'?' style="font-weight:700"':''}>${esc(fm(f(b)))}</div>${bar(vb/mx,'#e2672c')}</div></div>`}).join('')}
 
 /* ---------- goals form ---------- */
-const FIELDS=['int','race','date','target','tune','tdate','ttarget','5k','runs','easy','easyshare','cad','str','max'];
+const FIELDS=['int','race','date','target','tune','tdate','ttarget','5k','runs','easy','easyshare','cadE','cadE2','cadF','str','max'];
 function fillGoals(){FIELDS.forEach(f=>{const e=$('g-'+f);if(e&&document.activeElement!==e)e.value=G[f]??''})}
 
 /* ---------- storage ---------- */
@@ -633,7 +637,7 @@ function sessForRun(id){for(const wk of PLAN)for(const s of wk.s)if(LASTM[s.key]
 function cmpRow(label,goalTxt,actTxt,ok,pos){// pos: {lo,hi,v,min,max} for a range bar
  let viz='';if(pos){const sc=x=>((x-pos.min)/(pos.max-pos.min)*100).toFixed(1);const lo=Math.max(pos.min,pos.lo),hi=Math.min(pos.max,pos.hi);viz=`<div class="rng"><i class="band" style="left:${sc(lo)}%;width:${Math.max(1.5,sc(hi)-sc(lo))}%"></i><i class="dot ${ok?'ok':'no'}" style="left:${Math.max(0,Math.min(100,sc(pos.v)))}%"></i></div><div class="rngl"><span>${pos.minL}</span><span>${pos.maxL}</span></div>`}
  return `<div class="cmpr"><div class="cl">${label}</div><div><span class="note">Doel</span><b>${goalTxt}</b></div><div><span class="note">Gelopen</span><b class="${ok==null?'':ok?'okc':'noc'}">${actTxt} ${ok==null?'':ok?'✓':'✗'}</b></div><div class="cv">${viz}</div></div>`}
-function runDetailHTML(r){const s=sessForRun(r.id);const p=r.s/r.km;const cadG=+G.cad||171;const easy=+G.easy||150;
+function runDetailHTML(r){const s=sessForRun(r.id);const p=r.s/r.km;const cadG=cadFor(r,s);const easy=+G.easy||150;
  let goal;if(s)goal={km:s.km,pace:s.pace,hr:s.hr,title:sessTitle(s),type:s.type,txt:s.txt,date:s.date};
  else{const ez=p>330;goal={km:null,pace:null,hr:ez?[0,easy]:null,title:'Geen geplande training',type:null}}
  const rows=[];
@@ -643,7 +647,7 @@ function runDetailHTML(r){const s=sessForRun(r.id);const p=r.s/r.km;const cadG=+
  if(r.hr){if(goal.hr){const lo=goal.hr[0]||100,hi=goal.hr[1];const ok=r.hr<=hi+2&&(goal.hr[0]?r.hr>=lo-5:true);rows.push(cmpRow('Hartslag (gem.)',goal.hr[0]?lo+'–'+hi+' bpm':'onder '+hi+' bpm',r.hr+' bpm · max '+(r.mx||'–'),ok,{lo,hi,v:r.hr,min:110,max:190,minL:'110',maxL:'190 bpm'}))}
   else rows.push(cmpRow('Hartslag (gem.)','–',r.hr+' bpm · max '+(r.mx||'–'),null,null))}
  else rows.push(cmpRow('Hartslag','–','niet gemeten',null,null));
- if(r.cad){const ok=r.cad>=cadG-2;rows.push(cmpRow('Cadans',cadG+' spm of meer',Math.round(r.cad)+' spm',ok,{lo:cadG,hi:185,v:r.cad,min:150,max:185,minL:'150',maxL:'185 spm'}))}
+ if(r.cad){const ok=r.cad>=cadG-1;rows.push(cmpRow('Cadans',cadG+' spm of meer',Math.round(r.cad)+' spm',ok,{lo:cadG,hi:185,v:r.cad,min:150,max:185,minL:'150',maxL:'185 spm'}))}
  const zm=zoneMin(r);const zs=zm?zm.reduce((a,b)=>a+b,0):0;
  const verdict=rows.filter(x=>x.includes('okc')).length,bad=rows.filter(x=>x.includes('noc')).length;
  return `<div class="rdh"><div><div class="note">${DAG[(pd(r.d).getDay()+6)%7]} ${pd(r.d).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})}${r.t?' · '+esc(r.t):''}</div><h2 style="margin:4px 0">${esc(r.n)}</h2>
@@ -669,7 +673,7 @@ function drawRunChart(r,st,s){const el=$('rdChart');if(!el)return;const D=st.dis
  const v=st.velocity_smooth||[];const pace=smooth(v.map(x=>x>0.8?Math.min(600,Math.max(170,1000/x)):null),3);
  if(v.length)P.push({name:'Tempo (min/km)',data:pace,inv:true,fmt:fmtP,band:s&&s.pace?[s.pace[0],s.pace[1]]:null,col:'#f26b1d'});
  if(st.heart_rate)P.push({name:'Hartslag (bpm)',data:st.heart_rate.map(x=>x||null),fmt:x=>Math.round(x),band:s&&s.hr?[s.hr[0]||zones()[0],s.hr[1]]:[0,+G.easy||150],col:'#d6336c',zones:true});
- if(st.cadence)P.push({name:'Cadans (spm)',data:smooth(st.cadence.map(x=>x>100?x:null),2),fmt:x=>Math.round(x),band:[+G.cad||171,190],col:'#3d8fd6'});
+ if(st.cadence)P.push({name:'Cadans (spm)',data:smooth(st.cadence.map(x=>x>100?x:null),2),fmt:x=>Math.round(x),band:[cadFor(r,s),190],col:'#3d8fd6'});
  const H=top+P.length*(ph+gap)+18;const maxD=D.at(-1)||1;const X=d=>l+d/maxD*(W-l-rr);let g='';
  P.forEach((p,k)=>{const y0=top+k*(ph+gap)+16;const vals=p.data.filter(x=>x!=null);if(!vals.length)return;let mn=Math.min(...vals),mx=Math.max(...vals);if(p.band){mn=Math.min(mn,p.band[0]);mx=Math.max(mx,Math.min(p.band[1],mx+10))}const pad=(mx-mn)*.08||5;mn-=pad;mx+=pad;
   const Y=x=>p.inv?y0+(x-mn)/(mx-mn)*ph:y0+ph-(x-mn)/(mx-mn)*ph;
@@ -711,12 +715,12 @@ async function sync(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').di
 $('syncBtn').addEventListener('click',()=>sync(true));
 
 /* boot */
-const lg=LS.get('goals');if(lg)G={...DEF,...lg};const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;
+const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;
 mergeRuns();render();
 (async()=>{const C=window.claude;if(!C||!C.use){setSync('Gegevens uit je Strava-database t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>. Live sync werkt in claude.ai.');$('syncBtn').disabled=true;return}
  try{db=await C.use('db')}catch{db=null}
  if(db){const timer=setTimeout(()=>{},10000);try{const[g,o,rs]=await Promise.all([db.doc('app/goals').get(),db.doc('app/overrides').get(),db.collection('runs').get()]);clearTimeout(timer);
-  if(g.exists)G={...DEF,...g.data()};if(o.exists)OV={...(o.data().m||{})};rs.docs.forEach(d=>{const r=d.data();if(r&&r.id)synced[r.id]={...r}});LS.set('goals',G);LS.set('ov',OV);mergeRuns();render()}catch(e){clearTimeout(timer)}}
+  if(g.exists){G={...DEF,...g.data()};delete G.cad}if(o.exists)OV={...(o.data().m||{})};rs.docs.forEach(d=>{const r=d.data();if(r&&r.id)synced[r.id]={...r}});LS.set('goals',G);LS.set('ov',OV);mergeRuns();render()}catch(e){clearTimeout(timer)}}
  try{mcp=await C.use('mcp')}catch{mcp=null}
  if(mcp)sync(false);else{setSync('Live sync met Strava is hier niet beschikbaar. Gegevens t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>.');$('syncBtn').disabled=true}})();
 }
