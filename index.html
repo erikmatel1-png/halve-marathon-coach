@@ -211,12 +211,14 @@ button.pri{background:var(--red);border-color:var(--red)}
   <div class="grid g2"><div class="card" id="herstelCard"></div><div class="card"><h2>Doelen in één oogopslag</h2><div id="goalList"></div></div></div>
   <div class="card" id="foodCard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0" id="foodTitle">Eten vandaag</h2><span><button type="button" id="fPrev" aria-label="Vorige dag">‹</button> <button type="button" id="fToday">Vandaag</button> <button type="button" id="fNext" aria-label="Volgende dag">›</button></span></div>
    <div id="foodAdv"></div>
+   <div hidden>
    <h3 style="margin-top:16px">Wat ik at</h3>
    <div class="fchk" id="fChk"></div>
    <div style="display:flex;justify-content:space-between;align-items:end;gap:8px;flex-wrap:wrap;margin-top:12px"><label for="fTxt" style="margin:0">Wat at je? Typ of spreek het in</label><button type="button" id="fMic" class="pri" hidden>🎤 Inspreken</button></div>
    <textarea id="fTxt" style="min-height:110px;margin-top:6px" placeholder="Bijv. ontbijt havermout met banaan, lunch drie boterhammen met kip, avond pasta met gehakt. Run voelde licht."></textarea>
    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><button type="button" id="fCalc" hidden>Bereken koolhydraten en eiwit</button><span class="saved" id="fSaved" aria-live="polite"></span><span class="note" id="fMicNote"></span></div>
    <div id="fEst"></div>
+   </div>
   </div>
   <div class="card"><h2>Laatste runs</h2><div class="scroll"><table class="stack" id="lastRuns"></table></div></div>
  </section>
