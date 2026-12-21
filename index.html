@@ -522,14 +522,40 @@ function runDetailHTML(r){const s=sessForRun(r.id);const p=r.s/r.km;const cadG=+
  ${verdict+bad?`<p><b>${bad?verdict+' van '+(verdict+bad)+' doelen gehaald':'Alle doelen gehaald'}.</b> ${bad?'Rood is waar je van het doel afweek.':''}</p>`:''}
  <h3>Doel tegen resultaat</h3><div class="cmps">${rows.join('')}</div>
  ${zs?`<h3 style="margin-top:18px">Tijd per hartslagzone</h3><div class="bar" style="height:18px">${zm.map((v,i)=>`<i style="width:${(v/zs*100).toFixed(1)}%;background:var(--z${i+1})" title="Z${i+1} ${Math.round(v)} min"></i>`).join('')}</div><div class="legend">${zm.map((v,i)=>v?`<span><i style="background:var(--z${i+1})"></i>Z${i+1} ${Math.round(v)} min</span>`:'').join('')}</div>`:''}
+ <h3 style="margin-top:18px">Grafiek van je run</h3><div id="rdChart"><p class="note">${mcp?'Grafiek wordt uit Strava gehaald…':'De grafiek is beschikbaar als de app met Strava verbonden is.'}</p></div>
  <h3 style="margin-top:18px">Per kilometer</h3><div id="rdLaps"><p class="note">${LAPS[r.id]?'':mcp?'Splits worden uit Strava gehaald…':'Splits per km zijn beschikbaar als de app met Strava verbonden is.'}</p></div>
  <p style="margin-top:16px"><a href="https://www.strava.com/activities/${encodeURIComponent(r.id)}">Open in Strava</a></p>`}
 function lapsHTML(r,laps,s){const L=laps.filter(l=>l.distance>=300);if(!L.length)return'<p class="note">Geen splits beschikbaar.</p>';
  const ps=L.map(l=>l.moving_time/(l.distance/1000));const mx=Math.max(...ps),mn=Math.min(...ps);
  return `<div class="scroll"><table><thead><tr><th>Km</th><th class="n">Tempo</th><th style="width:40%"></th><th class="n">Hartslag</th><th class="n">Cadans</th></tr></thead><tbody>${L.map((l,i)=>{const pp=ps[i];const okP=!s||!s.pace||pp>=s.pace[0]-10;const okH=!l.avg_hr||!s||!s.hr||l.avg_hr<=s.hr[1]+2;return`<tr><td>${i+1}${l.distance<950?' <span class="note">('+Math.round(l.distance)+' m)</span>':''}</td><td class="n ${okP?'':'noc'}">${fmtP(pp)}</td><td><div class="bar" style="height:10px"><i style="width:${(30+70*(mx-pp)/Math.max(1,mx-mn)).toFixed(0)}%;background:#f26b1d"></i></div></td><td class="n ${okH?'':'noc'}">${l.avg_hr?Math.round(l.avg_hr):'–'}</td><td class="n">${l.avg_cadence?Math.round(l.avg_cadence):'–'}</td></tr>`}).join('')}</tbody></table></div><p class="note">Langere balk = snellere km. Rood = sneller dan het doeltempo of boven de hartslaggrens.</p>`}
-async function openRun(id){const r=runs.find(x=>x.id===id);if(!r)return;openId=id;const ov=$('runOverlay');$('runBox').innerHTML=runDetailHTML(r);ov.hidden=false;document.body.style.overflow='hidden';$('rdClose').focus();
+async function openRun(id){const r=runs.find(x=>x.id===id);if(!r)return;openId=id;const ov=$('runOverlay');$('runBox').innerHTML=runDetailHTML(r);ov.hidden=false;document.body.style.overflow='hidden';$('rdClose').focus();loadStreams(r);
  const s=sessForRun(id);if(LAPS[id]){$('rdLaps').innerHTML=lapsHTML(r,LAPS[id],s);return}
  if(!mcp)return;try{const p=await perf(id);const laps=(p&&p.laps)||[];LAPS[id]=laps.map(l=>({distance:l.distance,moving_time:l.moving_time,avg_hr:l.avg_hr,avg_cadence:l.avg_cadence}));try{localStorage.setItem('hm-laps',JSON.stringify(LAPS))}catch{}if(openId===id)$('rdLaps').innerHTML=lapsHTML(r,LAPS[id],s)}catch(e){if(openId===id)$('rdLaps').innerHTML='<p class="note">Splits ophalen lukte niet.</p>'}}
+const STR={};
+function smooth(a,n){return a.map((_,i)=>{let t=0,c=0;for(let j=Math.max(0,i-n);j<=Math.min(a.length-1,i+n);j++)if(a[j]!=null){t+=a[j];c++}return c?t/c:null})}
+function drawRunChart(r,st,s){const el=$('rdChart');if(!el)return;const D=st.distance||[];if(D.length<5){el.innerHTML='<p class="note">Geen grafiekdata voor deze run.</p>';return}
+ const W=el.clientWidth||700,l=44,rr=10,ph=120,gap=26,top=8;const P=[];
+ const v=st.velocity_smooth||[];const pace=smooth(v.map(x=>x>0.8?Math.min(600,Math.max(170,1000/x)):null),3);
+ if(v.length)P.push({name:'Tempo (min/km)',data:pace,inv:true,fmt:fmtP,band:s&&s.pace?[s.pace[0],s.pace[1]]:null,col:'#f26b1d'});
+ if(st.heart_rate)P.push({name:'Hartslag (bpm)',data:st.heart_rate.map(x=>x||null),fmt:x=>Math.round(x),band:s&&s.hr?[s.hr[0]||zones()[0],s.hr[1]]:[0,+G.easy||150],col:'#d6336c',zones:true});
+ if(st.cadence)P.push({name:'Cadans (spm)',data:smooth(st.cadence.map(x=>x>100?x:null),2),fmt:x=>Math.round(x),band:[+G.cad||171,190],col:'#3d8fd6'});
+ const H=top+P.length*(ph+gap)+18;const maxD=D.at(-1)||1;const X=d=>l+d/maxD*(W-l-rr);let g='';
+ P.forEach((p,k)=>{const y0=top+k*(ph+gap)+16;const vals=p.data.filter(x=>x!=null);if(!vals.length)return;let mn=Math.min(...vals),mx=Math.max(...vals);if(p.band){mn=Math.min(mn,p.band[0]);mx=Math.max(mx,Math.min(p.band[1],mx+10))}const pad=(mx-mn)*.08||5;mn-=pad;mx+=pad;
+  const Y=x=>p.inv?y0+(x-mn)/(mx-mn)*ph:y0+ph-(x-mn)/(mx-mn)*ph;
+  g+=`<text x="${l}" y="${y0-4}" style="font-weight:700;fill:var(--ink)">${p.name}</text>`;
+  if(p.zones){const z=zones();const b=[0,...z,250];for(let i=0;i<5;i++){const a=Math.max(mn,b[i]),c=Math.min(mx,b[i+1]);if(c<=a)continue;g+=`<rect x="${l}" y="${Math.min(Y(a),Y(c))}" width="${W-l-rr}" height="${Math.abs(Y(c)-Y(a))}" fill="var(--z${i+1})" opacity=".12"/>`}}
+  if(p.band){const a=Math.max(mn,p.band[0]),c=Math.min(mx,p.band[1]);if(c>a)g+=`<rect x="${l}" y="${Math.min(Y(a),Y(c))}" width="${W-l-rr}" height="${Math.abs(Y(c)-Y(a))}" fill="light-dark(#b9e09c,#3d6b1f)" opacity=".55"><title>Doelzone</title></rect>`}
+  for(let i=0;i<=2;i++){const vv=mn+(mx-mn)*i/2;g+=`<line x1="${l}" x2="${W-rr}" y1="${Y(vv)}" y2="${Y(vv)}" stroke="currentColor" opacity=".1"/><text x="${l-6}" y="${Y(vv)+4}" text-anchor="end">${p.fmt(vv)}</text>`}
+  let path='';p.data.forEach((x,i)=>{if(x==null)return;path+=(path?'L':'M')+X(D[i]).toFixed(1)+' '+Y(x).toFixed(1)});g+=`<path d="${path}" fill="none" stroke="${p.col}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  const avg=vals.reduce((a,b)=>a+b,0)/vals.length;g+=`<text x="${W-rr}" y="${y0-4}" text-anchor="end">gem. ${p.fmt(avg)}</text>`});
+ const step=maxD>15000?5000:maxD>6000?2000:1000;for(let d=0;d<=maxD;d+=step)g+=`<text x="${X(d)}" y="${H-4}" text-anchor="middle">${d/1000} km</text>`;
+ g+=`<line id="cx" x1="0" x2="0" y1="${top}" y2="${H-18}" stroke="currentColor" opacity="0"/>`;
+ el.innerHTML=`<svg width="100%" height="${H}" role="img" aria-label="Tempo, hartslag en cadans over de run">${g}</svg><div class="note" id="rdTip">Beweeg of tik over de grafiek voor de waarden op dat punt. Groen = je doelzone.</div>`;
+ const svg=el.querySelector('svg');const tip=$('rdTip');const show=e=>{const rc=svg.getBoundingClientRect();const x=(e.touches?e.touches[0].clientX:e.clientX)-rc.left;const d=(x-l)/(W-l-rr)*maxD;let i=0;while(i<D.length-1&&D[i]<d)i++;const cx=svg.querySelector('#cx');cx.setAttribute('x1',X(D[i]));cx.setAttribute('x2',X(D[i]));cx.setAttribute('opacity','.5');
+  tip.textContent=(D[i]/1000).toFixed(2).replace('.',',')+' km · '+P.map(p=>p.name.split(' ')[0].toLowerCase()+' '+(p.data[i]!=null?p.fmt(p.data[i]):'–')).join(' · ')};
+ svg.addEventListener('pointermove',show);svg.addEventListener('touchmove',show,{passive:true})}
+async function loadStreams(r){const s=sessForRun(r.id);if(STR[r.id]){drawRunChart(r,STR[r.id],s);return}if(!mcp)return;
+ try{const res=await mcp.callTool('Strava','get_activity_streams',{activity_id:String(r.id),streams:['distance','velocity_smooth','heart_rate','cadence'],resolution:300},{cache:{staleTime:864e5,gcTime:864e5}});const st=res.payload||{};STR[r.id]=st;if(openId===r.id)drawRunChart(r,st,s)}catch(e){if(openId===r.id&&$('rdChart'))$('rdChart').innerHTML='<p class="note">Grafiek ophalen uit Strava lukte niet.</p>'}}
 function closeRun(){$('runOverlay').hidden=true;document.body.style.overflow='';openId=null}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-run]');if(b){e.preventDefault();openRun(b.dataset.run);return}if(e.target.id==='rdClose'||e.target.id==='runOverlay')closeRun()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openId)closeRun()});
