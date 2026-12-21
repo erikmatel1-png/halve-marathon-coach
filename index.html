@@ -844,10 +844,14 @@ let SLEEP={},sleepMsg='';
 const SQ={EXCELLENT:'uitstekend',GOOD:'goed',FAIR:'redelijk',POOR:'matig'};
 function hm(sec){sec=+sec||0;const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h+'u'+String(m).padStart(2,'0')}
 function sleepLvl(n){if(!n)return undefined;const sc=n.sc;if(sc!=null)return sc>=80?3:sc>=60?2:1;return n.dur>=7*3600?3:n.dur>=6*3600?2:1}
-function sleepLine(n){if(!n)return'';return `${hm(n.dur)} geslapen${n.sc!=null?` · score <b>${n.sc}</b>${SQ[n.q]?' ('+SQ[n.q]+')':''}`:''}${n.deep?' · diep '+hm(n.deep):''}${n.rem?' · REM '+hm(n.rem):''}${n.awake?' · wakker '+hm(n.awake):''}`}
+function sleepLine(n){if(!n)return'';return `${hm(n.dur)} geslapen${n.sc!=null?` · score <b>${n.sc}</b>${' ('+(SQ[n.q]||(n.sc>=90?'uitstekend':n.sc>=80?'goed':n.sc>=60?'redelijk':'matig'))+')'}`:''}${n.deep?' · diep '+hm(n.deep):''}${n.rem?' · REM '+hm(n.rem):''}${n.awake?' · wakker '+hm(n.awake):''}`}
 function parseSleep(res){const out=[],seen=new Set();
  const walk=(v,dep)=>{if(!v||dep>6)return;if(typeof v==='string'){const t=v.trim();if(t[0]==='{'||t[0]==='['){try{walk(JSON.parse(t),dep+1)}catch{const i=t.indexOf('{"records"');if(i>=0)try{walk(JSON.parse(t.slice(i)),dep+1)}catch{}}}return}
   if(Array.isArray(v)){v.forEach(x=>walk(x,dep+1));return}if(typeof v!=='object')return;
+  if(Array.isArray(v.columns)&&Array.isArray(v.rows)){const ci=n=>v.columns.indexOf(n);const W=ci('woke'),A=ci('asleep_min'),D=ci('deep_min'),R=ci('rem_min'),K=ci('awake_min'),S=ci('score');const by={};
+   v.rows.forEach(rw=>{if(!Array.isArray(rw))return;const d=String(rw[W]||'').slice(0,10);if(!d)return;const o=by[d]||(by[d]={calendarDate:d,durationInSeconds:0,deepSleepDurationInSeconds:0,remSleepInSeconds:0,awakeDurationInSeconds:0,overallSleepScore:{value:null}});
+    o.durationInSeconds+=(+rw[A]||0)*60;o.deepSleepDurationInSeconds+=(+rw[D]||0)*60;o.remSleepInSeconds+=(+rw[R]||0)*60;o.awakeDurationInSeconds+=(+rw[K]||0)*60;if(rw[S]!=null&&Number.isFinite(+rw[S]))o.overallSleepScore.value=Math.max(o.overallSleepScore.value??0,+rw[S])});
+   Object.values(by).forEach(o=>{if(!seen.has(o.calendarDate)){seen.add(o.calendarDate);out.push(o)}});return}
   if(v.calendarDate&&(v.durationInSeconds!=null||v.overallSleepScore||v.sleepTimeSeconds!=null)){if(!seen.has(v.calendarDate)){seen.add(v.calendarDate);out.push(v)}return}
   for(const k in v)if(k!=='_meta')walk(v[k],dep+1)};
  if(res){walk(res.payload,0);walk(res.structuredContent,0);(res.content||[]).forEach(c=>{if(c&&c.type==='text')walk(c.text,0)})}
