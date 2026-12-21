@@ -501,7 +501,7 @@ function sessRow(s,M,showDate){const st=status(s,M);const r=M[s.key];const lab={
  const target=(s.pace?`${fmtP(s.pace[0])}–${fmtP(s.pace[1])}/km · ${s.type==='duur'?'140–152 bpm':'onder '+s.hr[1]+' bpm'} · `:'')+`cadans ${cadFor(null,s)}+ spm`;
  return `<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div>
  <div><span class="tag t-${s.type}">${sessTitle(s)}</span>${target?`<span class="note">${target}</span>`:''}
- ${s.txt?(st==='today'?`<div class="sxt">${esc(s.txt)}</div>`:`<details class="sx"><summary>Wat houdt het in?</summary><div class="sxt">${esc(s.txt)}</div></details>`):''}
+ ${s.txt?(()=>{const mm=/(?<!\b(?:ca|bijv|o\.a|min|sec))\.\s/.exec(s.txt);const i=mm?mm.index:-1;const f=i>0?s.txt.slice(0,i+1):s.txt,rest=i>0?s.txt.slice(i+2):'';return `<div class="sxt"><b>${esc(f)}</b></div>${rest?`<details class="sx"><summary>Meer uitleg</summary><div class="sxt">${esc(rest)}</div></details>`:''}`})():''}
  ${r?`<button type="button" class="runbtn" data-run="${esc(r.id)}">${esc(r.n)} · ${kmf(r.km)} km in ${fmtT(r.s)}${r.d!==s.date?' (op '+nlD(r.d)+')':''} <b>Bekijk run ›</b></button><div>${ck}</div>`:''}
  ${OV[s.key]?`<div style="margin-top:6px"><button type="button" data-ov="${s.key}" data-v="">Herstel</button></div>`:r||s.date>today?'':`<div style="margin-top:6px"><button type="button" data-ov="${s.key}" data-v="done">Afvinken</button> <button type="button" data-ov="${s.key}" data-v="skip">Overslaan</button></div>`}</div>
  <span class="st ${st}">${lab}</span></div>`}
