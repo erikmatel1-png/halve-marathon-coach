@@ -99,6 +99,11 @@ textarea{min-height:150px;line-height:1.5}
 .hcr:hover{background:var(--card)}.hcr.fut{opacity:.65}
 .hbars{display:grid;gap:4px}.hbars .bar{height:14px}.hbars .lab{font-size:12px;color:var(--mut);display:flex;justify-content:space-between}
 .hst{font-size:14px}
+
+.htr{display:grid;grid-template-columns:170px 120px 150px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.htr .rng{height:14px}.htr .rng .pt{position:absolute;top:50%;width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%);background:var(--ink);opacity:.35}
+.mixr{display:grid;grid-template-columns:90px minmax(0,1fr) 150px;gap:10px;align-items:center;padding:6px 0}
+@media(max-width:760px){.htr{grid-template-columns:1fr 1fr}.htr .cv{grid-column:1/-1}.mixr{grid-template-columns:70px minmax(0,1fr)}.mixr span:last-child{grid-column:2}}
 @media(max-width:760px){.hcr{grid-template-columns:1fr}.cmpr{grid-template-columns:1fr 1fr}.cmpr .cl,.cmpr .cv{grid-column:1/-1}}
 @media(max-width:760px){.top{grid-template-columns:1fr}.wk{grid-template-columns:84px minmax(0,1fr);}.wk .tot{grid-column:1/-1}.sess{grid-template-columns:58px minmax(0,1fr)}.sess .st{grid-column:2;justify-self:start}.cmp{grid-template-columns:90px 1fr 1fr}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
@@ -166,7 +171,19 @@ textarea{min-height:150px;line-height:1.5}
  <section class="view" id="v-hartslag">
   <h2>Hartslag: loop je rustig echt rustig?</h2>
   <div class="kpis" id="hrKpis"></div>
-  <div class="card" style="margin-bottom:16px"><h3>Doel tegen werkelijk per periode</h3>
+  <div class="card" style="margin-bottom:16px"><h3>Gemiddelde hartslag per run: zo trainde je, en zo moet het</h3>
+   <div class="form" style="margin:8px 0 10px"><div><label for="dotRng">Vergelijk met</label><select id="dotRng"><option value="2026" selected>2026</option><option value="2025">2025</option><option value="2024">2024 (jaar van je PR)</option><option value="r90">Laatste 3 maanden</option></select></div></div>
+   <div class="legend"><span><i style="background:#2f9e44"></i>Rustig, onder 150</span><span><i style="background:#e03131"></i>Middengebied, 152–166</span><span><i style="background:#1c7ed6"></i>Hard, boven 165</span><span><i style="background:transparent;border:2px solid var(--mut)"></i>Gepland in schema</span></div>
+   <svg id="dotChart" width="100%" height="340" role="img" aria-label="Gemiddelde hartslag per run over de tijd met hartslagzones, daarna het geplande schema"></svg>
+   <div id="dotSum"></div>
+  </div>
+  <details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Meer: hartslag per soort training</summary>
+   <div class="form" style="margin:8px 0 12px"><div><label for="htRng">Periode</label><select id="htRng"><option value="28">Laatste 4 weken</option><option value="91">Laatste 3 maanden</option><option value="y2026" selected>Heel 2026</option><option value="plan">Sinds start schema</option><option value="all">Alles sinds 2024</option></select></div></div>
+   <div id="hrTypes"></div>
+   <p class="note">Groen = je doelzone uit het schema. Elk bolletje is één run, de grote stip is je gemiddelde. Runs uit het schema krijgen het type van de training; andere runs zijn ingedeeld op tempo. Bij intervallen telt de hele run mee, ook in- en uitlopen, dus het gemiddelde ligt lager dan in de blokken zelf.</p>
+   <h3 style="margin-top:18px">Verdeling van je looptijd</h3><div id="hrMix"></div>
+  </details>
+  <details class="card" style="margin-bottom:16px"><summary style="cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center">Meer detail: doel tegen werkelijk per week of maand</summary>
    <div class="form" style="margin:8px 0 12px">
     <div><label for="hrPer">Periode</label><select id="hrPer"><option value="w" selected>Per week</option><option value="m">Per maand</option></select></div>
     <div><label for="hrRng">Vanaf</label><select id="hrRng"><option value="2026-09-01" selected>Najaar 2026 + schema</option><option value="2026-01-01">2026 + schema</option><option value="2024-01-01">2024 tot nu + schema</option></select></div>
@@ -176,7 +193,7 @@ textarea{min-height:150px;line-height:1.5}
    <svg id="hrCmpChart" width="100%" height="280" role="img" aria-label="Aandeel rustig en hartslag rustige runs per periode, doel tegen werkelijk"></svg>
    <div class="legend"><span><i style="background:light-dark(#d9d9d6,#3a3c41)"></i>Doel % rustig</span><span><i style="background:var(--z2)"></i>Gelopen % rustig</span><span><i style="background:#d6336c"></i>Gem. hartslag rustige runs (rechter as)</span><span><i style="background:light-dark(#b9e09c,#3d6b1f)"></i>Doelzone hartslag rustig</span></div>
    <div id="hrCmp"></div>
-  </div>
+  </details>
   <div class="card"><h3>Tijd per zone per week (laatste 20 weken)</h3>
    <div class="legend"><span><i style="background:var(--z1)"></i>Z1</span><span><i style="background:var(--z2)"></i>Z2 rustig</span><span><i style="background:var(--z3)"></i>Z3 middengebied</span><span><i style="background:var(--z4)"></i>Z4</span><span><i style="background:var(--z5)"></i>Z5</span></div>
    <svg id="zoneChart" width="100%" height="240" role="img" aria-label="Tijd per hartslagzone per week"></svg>
@@ -426,6 +443,60 @@ function renderTrendDetail(){const a=TA[selT];const el=$('trendDetail');if(!a){e
  ${zs?`<div class="note" style="margin-top:10px">Tijd per zone: ${zt.map((v,i)=>'Z'+(i+1)+' '+Math.round(v)+' min').join(' · ')}</div><div class="bar" style="height:16px">${zt.map((v,i)=>`<i style="width:${(v/zs*100).toFixed(1)}%;background:var(--z${i+1})"></i>`).join('')}</div>`:''}
  ${a.rs.length?`<div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Datum</th><th>Run</th><th class="n">Km</th><th class="n">Tempo</th><th class="n">Hartslag</th><th class="n">Cadans</th></tr></thead><tbody>${a.rs.slice().reverse().map(r=>`<tr><td>${nlD(r.d)}</td><td><button type="button" class="linkbtn" data-run="${esc(r.id)}">${esc(r.n)}</button></td><td class="n">${kmf(r.km)}</td><td class="n">${fmtP(r.s/r.km)}</td><td class="n">${r.hr||'–'}</td><td class="n">${r.cad?Math.round(r.cad):'–'}</td></tr>`).join('')}</tbody></table></div>`:`<p class="note">${fut?'Deze periode moet nog komen.':'Geen runs in deze periode.'}</p>`}`}
 
+/* dot chart */
+const PLAN_HR={rustig:142,duur:146,racetempo:170,tempo:173,interval:178,test:182,race:172};
+function bandCol(hr){return hr<=150?'#2f9e44':hr<=166?'#e03131':'#1c7ed6'}
+function renderDots(){const v=$('dotRng').value;let from,to;if(v==='r90'){from=ymd(addD(new Date(),-90));to=today}else{from=v+'-01-01';to=v+'-12-31'}
+ const past=runs.filter(r=>r.d>=from&&r.d<=to&&r.d<PLAN_START&&r.hr&&!r.tm).concat(v==='2026'||v==='r90'?[]:[]);
+ const done=runs.filter(r=>r.d>=PLAN_START&&r.hr);
+ const plan=PLAN.flatMap(w=>w.s).filter(s=>s.date>today&&!LASTM[s.key]);
+ const svg=$('dotChart');const W=svg.clientWidth||700,H=340,l=40,rr=12,t=12,b=40;const iw=W-l-rr,ih=H-t-b;const gap=18;
+ const pd0=past.length?pd(from):null;const pDays=past.length?Math.max(30,days(from,to<PLAN_START?to:ymd(addD(pd(PLAN_START),-1)))):0;const fDays=days(PLAN_START,G.date)||112;
+ const pw=past.length?(iw-gap)*pDays/(pDays+fDays):0;const fx0=l+(past.length?pw+gap:0);const fw=iw-(past.length?pw+gap:0);
+ const XP=d=>l+days(from,d)/pDays*pw,XF=d=>fx0+days(PLAN_START,d)/fDays*fw;
+ const MIN=110,MAX=195;const Y=hr=>t+ih-(Math.max(MIN,Math.min(MAX,hr))-MIN)/(MAX-MIN)*ih;let g='';
+ const bands=[[MIN,150,'#2f9e44'],[152,166,'#e03131'],[165,MAX,'#1c7ed6']];for(const[a,c,col]of bands)g+=`<rect x="${l}" y="${Y(c)}" width="${iw}" height="${Y(a)-Y(c)}" fill="${col}" opacity=".1"/>`;
+ for(const v2 of[120,140,150,166,180]){g+=`<line x1="${l}" x2="${W-rr}" y1="${Y(v2)}" y2="${Y(v2)}" stroke="currentColor" opacity="${v2===150||v2===166?.3:.1}"${v2===150||v2===166?' stroke-dasharray="3 3"':''}/><text x="${l-6}" y="${Y(v2)+4}" text-anchor="end">${v2}</text>`}
+ // x labels
+ if(past.length){for(let m=0;m<12;m++){const d=ymd(new Date(pd(from).getFullYear(),pd(from).getMonth()+m,1));if(d<from||d>to||d>=PLAN_START)continue;g+=`<text x="${XP(d)}" y="${H-22}" text-anchor="middle">${MND[pd(d).getMonth()]}</text>`}g+=`<text x="${l+pw/2}" y="${H-6}" text-anchor="middle" style="font-weight:700">${v==='r90'?'laatste 3 maanden':v}</text>`;
+  g+=`<line x1="${fx0-gap/2}" x2="${fx0-gap/2}" y1="${t}" y2="${t+ih}" stroke="currentColor" stroke-width="2" stroke-dasharray="6 5" opacity=".6"/>`}
+ for(let m=0;m<5;m++){const d=ymd(new Date(2027,m,1));if(d>G.date)break;g+=`<text x="${XF(d)}" y="${H-22}" text-anchor="middle">${MND[m]}</text>`}
+ g+=`<text x="${fx0+fw/2}" y="${H-6}" text-anchor="middle" style="font-weight:700">schema tot ${nlD(G.date)}</text>`;
+ if(today>=PLAN_START&&today<=G.date)g+=`<line x1="${XF(today)}" x2="${XF(today)}" y1="${t}" y2="${t+ih}" stroke="#f26b1d" stroke-width="2"/><text x="${XF(today)+4}" y="${t+12}" style="fill:#f26b1d;font-weight:700">vandaag</text>`;
+ g+=plan.map(s=>{const hr=PLAN_HR[s.type]||145;return`<circle cx="${XF(s.date).toFixed(1)}" cy="${Y(hr).toFixed(1)}" r="${3+Math.min(5,s.km/4)}" fill="none" stroke="${bandCol(hr)}" stroke-width="2" opacity=".75"><title>${nlD(s.date)} gepland: ${sessTitle(s)} (${hr} bpm)</title></circle>`}).join('');
+ const dot=(r,x)=>`<circle data-run="${esc(r.id)}" cx="${x.toFixed(1)}" cy="${Y(r.hr).toFixed(1)}" r="${3+Math.min(5,r.km/4)}" fill="${bandCol(r.hr)}" stroke="var(--bg)" stroke-width="1" style="cursor:pointer"><title>${nlD(r.d)} ${r.d.slice(0,4)}: ${esc(r.n)}, ${kmf(r.km)} km, ${r.hr} bpm</title></circle>`;
+ g+=past.map(r=>dot(r,XP(r.d))).join('')+done.map(r=>dot(r,XF(r.d))).join('');
+ g+=`<text x="${l}" y="${t-1}" dy="10" dx="4">bpm</text>`;svg.innerHTML=g;
+ const cnt=a=>{const e=a.filter(x=>x<=150).length,m=a.filter(x=>x>150&&x<=166).length,hd=a.filter(x=>x>166).length;return[e,m,hd]};
+ const pc=cnt(past.map(r=>r.hr)),plc=cnt(PLAN.flatMap(w=>w.s).map(s=>PLAN_HR[s.type]||145)),dc=cnt(done.map(r=>r.hr));
+ const line=(lab,c,n)=>n?`<div class="mixr"><b>${lab}</b><div class="bar" style="height:18px">${c.map((x,i)=>`<i style="width:${(x/n*100).toFixed(1)}%;background:${['#2f9e44','#e03131','#1c7ed6'][i]}"></i>`).join('')}</div><span>${c[0]} rustig · ${c[1]} midden · ${c[2]} hard</span></div>`:'';
+ $('dotSum').innerHTML=`<h3 style="margin-top:14px">Aantal runs per zone</h3>${line(v==='r90'?'Laatste 3 mnd':v,pc,past.length)}${line('Schema',plc,plc[0]+plc[1]+plc[2])}${done.length?line('Sinds start',dc,done.length):''}
+ <p class="note">Elke stip is één run op zijn gemiddelde hartslag; grotere stip = langere run. Tik op een stip om de run te openen. Open rondjes zijn de geplande trainingen, op hun doel-hartslag.</p>`}
+
+/* heart rate per training type */
+const HT=[['rustig','Rustig en herstel',[0,150],'onder 150','Z1–Z2'],['duur','Duurloop',[140,152],'140–152','Z2'],['racetempo','Racetempo',[165,175],'165–175','Z3–Z4'],['tempo','Tempoloop / snel',[168,178],'168–178','Z4'],['interval','Interval',[178,195],'178+ eind blok','Z4–Z5'],['midden','Middengebied (geen doeltraining)',null,'vermijden','Z3']];
+function runType(r){const s=sessForRun(r.id);if(s){if(s.type==='test'||s.type==='race')return'racetempo';return s.type}const p=r.s/r.km;if(p>=345)return r.km>=12?'duur':'rustig';if(p>=300)return'midden';return r.km>=8?'tempo':'interval'}
+function renderHrTypes(){const v=$('htRng').value;let from;if(v==='y2026')from='2026-01-01';else if(v==='plan')from=PLAN_START;else if(v==='all')from='2024-01-01';else from=ymd(addD(new Date(),-(+v)));const to=v==='y2026'?'2026-12-31':today;
+ const R=runs.filter(r=>r.d>=from&&r.d<=to&&r.hr);const easyCap=+G.easy||150;
+ const T=HT.map(([k,n,rg,txt,z])=>{if(k==='rustig')rg=[0,easyCap];const rs=R.filter(r=>runType(r)===k);const tt=rs.reduce((a,r)=>a+r.s,0);const avg=tt?rs.reduce((a,r)=>a+r.hr*r.s,0)/tt:null;
+  const inR=rg?rs.filter(r=>k==='interval'?r.hr>=160:r.hr>=rg[0]-(k==='rustig'?0:3)&&r.hr<=rg[1]+2).length:0;return{k,n,rg,txt:k==='rustig'?'onder '+easyCap:txt,z,rs,avg,inR}});
+ const MIN=120,MAX=190;const sc=x=>((Math.max(MIN,Math.min(MAX,x))-MIN)/(MAX-MIN)*100).toFixed(1);
+ $('hrTypes').innerHTML=T.filter(t=>t.rs.length||t.k!=='midden').map(t=>{const ok=t.rg&&t.avg!=null?(t.k==='interval'?t.avg>=160:t.avg>=t.rg[0]-(t.k==='rustig'?0:3)&&t.avg<=t.rg[1]+2):null;
+  const band=t.rg?`<i class="band" style="left:${sc(t.rg[0]||MIN)}%;width:${sc(t.rg[1])-sc(t.rg[0]||MIN)}%"></i>`:`<i class="band" style="left:${sc(152)}%;width:${sc(166)-sc(152)}%;background:light-dark(#fbe3e0,#4a1f1a)"></i>`;
+  const dots=t.rs.map(r=>`<i class="pt" style="left:${sc(r.hr)}%" title="${nlD(r.d)}: ${r.hr} bpm"></i>`).join('');
+  const avgDot=t.avg!=null?`<i class="dot ${t.rg?(ok?'ok':'no'):'no'}" style="left:${sc(t.avg)}%"></i>`:'';
+  return `<div class="htr"><div><b>${t.n}</b><div class="note">${t.z}</div></div><div><span class="note">Doel</span><b>${t.rg?t.txt+' bpm':'liever niet'}</b></div>
+  <div><span class="note">Gedaan</span><b class="${t.avg==null?'':ok?'okc':'noc'}">${t.avg!=null?Math.round(t.avg)+' bpm':'–'}</b><div class="note">${t.rs.length?t.rs.length+' run'+(t.rs.length>1?'s':'')+(t.rg?' · '+t.inR+' binnen doel':''):'geen runs'}</div></div>
+  <div class="cv"><div class="rng">${band}${dots}${avgDot}</div><div class="rngl"><span>${MIN}</span><span>${MAX} bpm</span></div></div></div>`}).join('');
+ // mix
+ const zt=[0,0,0];R.forEach(r=>{const z=zoneMin(r);if(z){zt[0]+=z[0]+z[1];zt[1]+=z[2];zt[2]+=z[3]+z[4]}});const tot=zt.reduce((a,b)=>a+b,0);
+ let goal;if(v==='plan'||from>=PLAN_START){const ss=PLAN.flatMap(w=>w.s).filter(x=>x.date>=from&&x.date<=today);goal=ss.length?planMix(ss):null}
+ if(!goal){const es=+G.easyshare||80;goal=[es,0,100-es]}const gt=goal.reduce((a,b)=>a+b,0);
+ const c=['var(--z2)','var(--z3)','var(--z5)'];const bar3=(a,t)=>'<div class="bar" style="height:18px">'+a.map((x,i)=>`<i style="width:${(x/t*100).toFixed(1)}%;background:${c[i]}"></i>`).join('')+'</div>';const lab=(a,t)=>a.map(x=>Math.round(x/t*100)+'%').join(' / ');
+ $('hrMix').innerHTML=`<div class="legend"><span><i style="background:var(--z2)"></i>Rustig (Z1–Z2)</span><span><i style="background:var(--z3)"></i>Middengebied (Z3)</span><span><i style="background:var(--z5)"></i>Hard (Z4–Z5)</span></div>
+ <div class="mixr"><b>Doel</b>${bar3(goal,gt)}<span>${lab(goal,gt)}</span></div>${tot?`<div class="mixr"><b>Gedaan</b>${bar3(zt,tot)}<span>${lab(zt,tot)}</span></div>`:'<p class="note">Geen hartslagdata in deze periode.</p>'}
+ ${tot?`<p>${zt[1]/tot>.15?`<b>${Math.round(zt[1]/tot*100)}% van je tijd zat in het middengebied.</b> Het doel is daar bijna niets: rustig moet rustiger, en hard mag harder.`:'<b>Mooi verdeeld:</b> weinig tijd in het middengebied.'}</p>`:''}`}
+
 /* heart rate: goal vs actual */
 function planMix(sess){// returns km per bucket [rustig, midden, hard]
  const m=[0,0,0];for(const s of sess){const t=s.type;if(t==='rustig'){m[0]+=s.km;continue}
@@ -536,7 +607,7 @@ function view(){const v=(location.hash||'#vandaag').slice(1);const ok=['vandaag'
  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});return ok}
 let LASTM={};
 function render(){buildPlan();const M=match();LASTM=M;renderHeader();const v=view();
- if(v==='vandaag')renderToday(M);if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderHR();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='doelen')fillGoals()}
+ if(v==='vandaag')renderToday(M);if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='doelen')fillGoals()}
 
 /* events */
 addEventListener('hashchange',render);
@@ -548,11 +619,12 @@ $('resetGoals').addEventListener('click',()=>{G={...DEF};fillGoals();saveGoals()
 $('trendChart').addEventListener('click',e=>{const h=e.target.closest('[data-ti]');if(h){selTKey=TA[+h.dataset.ti].k;renderTrends()}});
 $('trendChart').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const i=Math.max(0,Math.min(TA.length-1,selT+(e.key==='ArrowRight'?1:-1)));selTKey=TA[i].k;renderTrends()}});
 document.addEventListener('click',e=>{const st=e.target.closest('[data-tstep]');if(st){const i=Math.max(0,Math.min(TA.length-1,selT+ +st.dataset.tstep));selTKey=TA[i].k;renderTrends();return}const tr=e.target.closest('tr[data-tk]');if(tr&&!e.target.closest('a')){selTKey=tr.dataset.tk;renderTrends();$('trendChart').scrollIntoView({block:'center'})}});
+$('htRng').addEventListener('change',renderHrTypes);$('dotRng').addEventListener('change',renderDots);
 ['hrPer','hrRng'].forEach(id=>$(id).addEventListener('change',()=>{hrSel=null;renderHrCmp()}));
 $('hrCmp').addEventListener('click',e=>{if(e.target.closest('[data-run]'))return;const r=e.target.closest('[data-hk]');if(r){hrSel=hrSel===r.dataset.hk?null:r.dataset.hk;renderHrCmp()}});
 $('hrCmp').addEventListener('keydown',e=>{const r=e.target.closest('[data-hk]');if(r&&(e.key==='Enter'||e.key===' ')){e.preventDefault();hrSel=hrSel===r.dataset.hk?null:r.dataset.hk;renderHrCmp()}});
 ['runA','runB'].forEach(id=>$(id).addEventListener('change',renderRunCmp));
-const ro=new ResizeObserver(()=>{const v=view();if(v==='trends')renderTrends();if(v==='hartslag'){renderHR();renderHrCmp()}if(v==='vergelijk')renderCompare()});ro.observe(document.querySelector('main'));
+const ro=new ResizeObserver(()=>{const v=view();if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrCmp()}if(v==='vergelijk')renderCompare()});ro.observe(document.querySelector('main'));
 
 /* ---------- run detail ---------- */
 const LAPS=(()=>{try{return JSON.parse(localStorage.getItem('hm-laps'))||{}}catch{return{}}})();
