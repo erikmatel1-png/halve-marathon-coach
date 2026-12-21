@@ -142,7 +142,8 @@ textarea{min-height:150px;line-height:1.5}
    <div><label for="fut">Doelen vooruit tonen</label><select id="fut"><option value="1" selected>Ja, schema tot 11 april</option><option value="0">Nee</option></select></div>
   </div>
   <div class="legend"><span><i style="background:var(--red)"></i>Gelopen km</span><span><i style="background:light-dark(#d9d9d6,#3a3c41)"></i>Doel-km uit schema</span><span><i style="background:var(--z2)"></i>Gem. hartslag (rechter as)</span></div>
-  <div class="card"><svg id="trendChart" width="100%" height="320" role="img" aria-label="Kilometers en hartslag per periode"></svg></div>
+  <p class="note">Klik op een staaf (of gebruik de pijltjestoetsen) voor de cijfers van die periode.</p>
+  <div class="card"><svg id="trendChart" width="100%" height="320" role="img" tabindex="0" aria-label="Kilometers en hartslag per periode, klik op een periode voor details"></svg><div id="trendDetail" aria-live="polite"></div></div>
   <div class="card" style="margin-top:16px"><div class="scroll"><table id="trendTable"></table></div></div>
  </section>
 
@@ -360,25 +361,42 @@ function periodLabel(k,p){if(p==='y')return k;if(p==='m'){const[y,m]=k.split('-'
 function aggregate(p,from){const m=new Map();const keyList=[];
  // continuous keys from 'from' to max(today, plan end if future)
  let d=pd(from);const end=pd(($('fut').value==='1'&&G.date>today)?G.date:today);
- while(d<=end){const k=periodKey(ymd(d),p);if(!m.has(k)){m.set(k,{k,km:0,s:0,n:0,hrS:0,hrT:0,plan:0});keyList.push(k)}d=addD(d,p==='y'?28:p==='m'?7:7)}
- const ek=periodKey(ymd(end),p);if(!m.has(ek)){m.set(ek,{k:ek,km:0,s:0,n:0,hrS:0,hrT:0,plan:0});keyList.push(ek)}
- for(const r of runs){if(r.d<from)continue;const o=m.get(periodKey(r.d,p));if(!o)continue;o.km+=r.km;o.s+=r.s;o.n++;if(r.hr){o.hrS+=r.hr*r.s;o.hrT+=r.s}}
+ while(d<=end){const k=periodKey(ymd(d),p);if(!m.has(k)){m.set(k,{k,km:0,s:0,n:0,hrS:0,hrT:0,plan:0,rs:[]});keyList.push(k)}d=addD(d,p==='y'?28:p==='m'?7:7)}
+ const ek=periodKey(ymd(end),p);if(!m.has(ek)){m.set(ek,{k:ek,km:0,s:0,n:0,hrS:0,hrT:0,plan:0,rs:[]});keyList.push(ek)}
+ for(const r of runs){if(r.d<from)continue;const o=m.get(periodKey(r.d,p));if(!o)continue;o.rs.push(r);o.km+=r.km;o.s+=r.s;o.n++;if(r.hr){o.hrS+=r.hr*r.s;o.hrT+=r.s}}
  for(const s of PLAN.flatMap(w=>w.s)){const o=m.get(periodKey(s.date,p));if(o)o.plan+=s.km}
  return keyList.map(k=>m.get(k))}
-function renderTrends(){const p=$('per').value,from=$('rng').value;const A=aggregate(p,from);const svg=$('trendChart');const W=svg.clientWidth||700,H=320,l=40,r=44,t=14,b=34;
+let TA=[],selT=null,selTKey=null;
+function renderTrends(){const p=$('per').value,from=$('rng').value;const A=aggregate(p,from);TA=A;
+ if(selTKey==null||!A.some(a=>a.k===selTKey)){const ck=periodKey(today,p);selTKey=A.some(a=>a.k===ck)?ck:A.at(-1)?.k}
+ selT=A.findIndex(a=>a.k===selTKey);const svg=$('trendChart');const W=svg.clientWidth||700,H=320,l=40,r=44,t=14,b=34;
  const mx=Math.max(10,...A.map(a=>Math.max(a.km,a.plan)))*1.1;const iw=W-l-r,ih=H-t-b;const bw=iw/A.length;
  const hrs=A.filter(a=>a.hrT).map(a=>a.hrS/a.hrT);const hmin=Math.min(120,...hrs)-5,hmax=Math.max(170,...hrs)+5;
  const y=v=>t+ih-v/mx*ih,yh=v=>t+ih-(v-hmin)/(hmax-hmin)*ih;
  let g='';for(let i=0;i<=4;i++){const v=mx/4*i;g+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" opacity=".12"/><text x="${l-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`;const hv=hmin+(hmax-hmin)/4*i;g+=`<text x="${W-r+6}" y="${yh(hv)+4}">${Math.round(hv)}</text>`}
  const step=Math.ceil(A.length/(W/56));
  A.forEach((a,i)=>{const x=l+i*bw;const fut=a.k>periodKey(today,p);
+  if(i===selT)g+=`<rect x="${x+1}" y="${t}" width="${bw-2}" height="${ih}" fill="#c8402a" opacity=".1" rx="3"/>`;
   if(a.plan)g+=`<rect x="${x+bw*.12}" y="${y(a.plan)}" width="${bw*.76}" height="${y(0)-y(a.plan)}" fill="light-dark(#d9d9d6,#3a3c41)" rx="2"><title>Doel ${kmf(a.plan)} km</title></rect>`;
   if(a.km)g+=`<rect x="${x+bw*.24}" y="${y(a.km)}" width="${bw*.52}" height="${y(0)-y(a.km)}" fill="#c8402a" rx="2"><title>${periodLabel(a.k,p)}: ${kmf(a.km)} km, ${a.n} runs</title></rect>`;
   if(i%step===0)g+=`<text x="${x+bw/2}" y="${H-12}" text-anchor="middle"${fut?' opacity=".6"':''}>${periodLabel(a.k,p)}</text>`});
  const pts=A.map((a,i)=>a.hrT?[l+i*bw+bw/2,yh(a.hrS/a.hrT)]:null);let path='';pts.forEach(q=>{if(q)path+=(path?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)});
  g+=`<path d="${path}" fill="none" stroke="#3d8fd6" stroke-width="2.5"/>`+pts.filter(Boolean).map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="#3d8fd6"/>`).join('');
- g+=`<text x="${l}" y="${t-2}">km</text><text x="${W-r+6}" y="${t-2}">bpm</text>`;svg.innerHTML=g;
- $('trendTable').innerHTML='<thead><tr><th>Periode</th><th class="n">Runs</th><th class="n">Km</th><th class="n">Doel-km</th><th class="n">Tijd</th><th class="n">Gem. tempo</th><th class="n">Gem. hartslag</th></tr></thead><tbody>'+A.slice().reverse().filter(a=>a.n||a.plan).map(a=>`<tr><td>${p==='m'?MND[+a.k.slice(5,7)-1]+' '+a.k.slice(0,4):p==='w'?'week van '+nlD(a.k)+' '+a.k.slice(0,4):a.k}</td><td class="n">${a.n}</td><td class="n">${kmf(a.km)}</td><td class="n">${a.plan?kmf(a.plan):'–'}</td><td class="n">${a.s?fmtT(a.s):'–'}</td><td class="n">${a.km?fmtP(a.s/a.km):'–'}</td><td class="n">${a.hrT?Math.round(a.hrS/a.hrT):'–'}</td></tr>`).join('')+'</tbody>'}
+ g+=`<text x="${l}" y="${t-2}">km</text><text x="${W-r+6}" y="${t-2}">bpm</text>`;
+ A.forEach((a,i)=>{g+=`<rect data-ti="${i}" x="${l+i*bw}" y="${t}" width="${bw}" height="${ih+b-10}" fill="transparent" style="cursor:pointer"><title>${periodLabel(a.k,p)}: ${kmf(a.km)} km</title></rect>`});
+ svg.innerHTML=g;renderTrendDetail();
+ $('trendTable').innerHTML='<thead><tr><th>Periode</th><th class="n">Runs</th><th class="n">Km</th><th class="n">Doel-km</th><th class="n">Tijd</th><th class="n">Gem. tempo</th><th class="n">Gem. hartslag</th></tr></thead><tbody>'+A.slice().reverse().filter(a=>a.n||a.plan).map(a=>`<tr data-tk="${a.k}" style="cursor:pointer${a.k===selTKey?';background:light-dark(#fbe3e0,#3a1a17)':''}"><td>${p==='m'?MND[+a.k.slice(5,7)-1]+' '+a.k.slice(0,4):p==='w'?'week van '+nlD(a.k)+' '+a.k.slice(0,4):a.k}</td><td class="n">${a.n}</td><td class="n">${kmf(a.km)}</td><td class="n">${a.plan?kmf(a.plan):'–'}</td><td class="n">${a.s?fmtT(a.s):'–'}</td><td class="n">${a.km?fmtP(a.s/a.km):'–'}</td><td class="n">${a.hrT?Math.round(a.hrS/a.hrT):'–'}</td></tr>`).join('')+'</tbody>'}
+
+function perName(k,p){return p==='m'?MND[+k.slice(5,7)-1]+' '+k.slice(0,4):p==='w'?'Week van '+nlD(k)+' '+k.slice(0,4):k}
+function renderTrendDetail(){const a=TA[selT];const el=$('trendDetail');if(!a){el.innerHTML='';return}const p=$('per').value;
+ const zt=[0,0,0,0,0];a.rs.forEach(r=>{const z=zoneMin(r);if(z)z.forEach((v,i)=>zt[i]+=v)});const zs=zt.reduce((x,y)=>x+y,0);
+ const lg=a.rs.reduce((m,r)=>r.km>(m?.km||0)?r:m,null);const cads=a.rs.filter(r=>r.cad);const fut=a.k>periodKey(today,p);
+ const K=[['Gelopen',kmf(a.km)+' km'],['Doel uit schema',a.plan?kmf(a.plan)+' km':'–'],['Runs',a.n],['Tijd',a.s?fmtT(a.s):'–'],['Gem. tempo',a.km?fmtP(a.s/a.km)+'/km':'–'],['Gem. hartslag',a.hrT?Math.round(a.hrS/a.hrT)+' bpm':'–'],['Langste run',lg?kmf(lg.km)+' km':'–'],['Cadans',cads.length?Math.round(cads.reduce((x,r)=>x+r.cad,0)/cads.length)+' spm':'–']];
+ el.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px"><h3 style="margin:0">${perName(a.k,p)}${fut?' (nog te lopen)':''}</h3><span><button type="button" data-tstep="-1" aria-label="Vorige periode">‹ Vorige</button> <button type="button" data-tstep="1" aria-label="Volgende periode">Volgende ›</button></span></div>
+ <div class="kpis" style="margin:12px 0">${K.map(([l,v])=>`<div class="kpi"><b class="num" style="font-size:30px">${esc(v)}</b><span>${l}</span></div>`).join('')}</div>
+ ${a.plan?`<div class="note">Schema: ${kmf(a.km)} van ${kmf(a.plan)} km (${Math.round(a.km/a.plan*100)}%)</div>${bar(a.km/a.plan)}`:''}
+ ${zs?`<div class="note" style="margin-top:10px">Tijd per zone: ${zt.map((v,i)=>'Z'+(i+1)+' '+Math.round(v)+' min').join(' · ')}</div><div class="bar" style="height:16px">${zt.map((v,i)=>`<i style="width:${(v/zs*100).toFixed(1)}%;background:var(--z${i+1})"></i>`).join('')}</div>`:''}
+ ${a.rs.length?`<div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>Datum</th><th>Run</th><th class="n">Km</th><th class="n">Tempo</th><th class="n">Hartslag</th><th class="n">Cadans</th></tr></thead><tbody>${a.rs.slice().reverse().map(r=>`<tr><td>${nlD(r.d)}</td><td><a href="https://www.strava.com/activities/${encodeURIComponent(r.id)}">${esc(r.n)}</a></td><td class="n">${kmf(r.km)}</td><td class="n">${fmtP(r.s/r.km)}</td><td class="n">${r.hr||'–'}</td><td class="n">${r.cad?Math.round(r.cad):'–'}</td></tr>`).join('')}</tbody></table></div>`:`<p class="note">${fut?'Deze periode moet nog komen.':'Geen runs in deze periode.'}</p>`}`}
 
 /* heart rate */
 function zoneMin(r){if(r.z)return r.z;if(!r.hr)return null;const z=[0,0,0,0,0];z[zoneOf(r.hr)-1]=r.s/60;return z}
@@ -457,7 +475,10 @@ document.addEventListener('click',e=>{const o=e.target.closest('[data-ov]');if(o
  const w=e.target.closest('[data-wk]');if(w){selWeek=+w.dataset.wk;render();$('weekDetail').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}});
 FIELDS.forEach(f=>{const e=$('g-'+f);e&&e.addEventListener('input',()=>{G[f]=e.value;saveGoals();buildPlan();renderHeader()})});
 $('resetGoals').addEventListener('click',()=>{G={...DEF};fillGoals();saveGoals();render()});
-['per','rng','fut'].forEach(id=>$(id).addEventListener('change',renderTrends));
+['per','rng','fut'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='per')selTKey=null;renderTrends()}));
+$('trendChart').addEventListener('click',e=>{const h=e.target.closest('[data-ti]');if(h){selTKey=TA[+h.dataset.ti].k;renderTrends()}});
+$('trendChart').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const i=Math.max(0,Math.min(TA.length-1,selT+(e.key==='ArrowRight'?1:-1)));selTKey=TA[i].k;renderTrends()}});
+document.addEventListener('click',e=>{const st=e.target.closest('[data-tstep]');if(st){const i=Math.max(0,Math.min(TA.length-1,selT+ +st.dataset.tstep));selTKey=TA[i].k;renderTrends();return}const tr=e.target.closest('tr[data-tk]');if(tr&&!e.target.closest('a')){selTKey=tr.dataset.tk;renderTrends();$('trendChart').scrollIntoView({block:'center'})}});
 ['runA','runB'].forEach(id=>$(id).addEventListener('change',renderRunCmp));
 const ro=new ResizeObserver(()=>{const v=view();if(v==='trends')renderTrends();if(v==='hartslag')renderHR();if(v==='vergelijk')renderCompare()});ro.observe(document.querySelector('main'));
 
