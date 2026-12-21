@@ -256,6 +256,7 @@ textarea{min-height:150px;line-height:1.5}
   <div class="card">
    <div class="fhead"><h3 style="margin:0" id="ciTitle">Check-in vandaag</h3><span><button type="button" id="ciPrev" aria-label="Vorige dag">‹</button> <button type="button" id="ciNext" aria-label="Volgende dag">›</button></span></div>
    <p class="note" style="margin-top:4px">Tien seconden: tik aan hoe het gaat. Zo zie je na een paar weken wat jou goed doet.</p>
+   <p id="ciSleep" style="margin:6px 0"></p>
    <div id="ciForm"></div>
    <label for="ciNote" style="margin-top:10px">Iets kwijt? (mag leeg)</label><input id="ciNote" type="text" placeholder="Bijv. druk op werk, maar run deed goed">
    <span class="saved" id="ciSaved" aria-live="polite"></span>
@@ -264,6 +265,10 @@ textarea{min-height:150px;line-height:1.5}
    <h3 style="margin-top:0">Stemming en lopen, laatste 4 weken</h3>
    <div id="msChart"></div>
    <div id="msSum"></div>
+  </div>
+  <div class="card">
+   <h3 style="margin-top:0">Slaap per nacht (Garmin)</h3>
+   <div id="slChart"></div>
   </div>
   <p class="note">Merk je dat somberheid of piekeren blijft hangen of zwaarder wordt? Dan is een gesprek met je huisarts een goede stap. Dat is net zo normaal als naar de fysio gaan met een kuit.</p>
  </section>
@@ -772,6 +777,7 @@ function runDetailHTML(r){const s=sessForRun(r.id);const p=r.s/r.km;const cadG=c
  <div>${goal.type?`<span class="tag t-${goal.type}">${goal.title}</span>`:`<span class="note">${goal.title}, vergeleken met je algemene doelen</span>`}</div>${goal.txt?`<p style="margin:8px 0 0">${esc(goal.txt)}</p>`:''}</div>
  <button type="button" id="rdClose" aria-label="Sluiten">Sluiten ✕</button></div>
  <div class="kpis" style="margin:16px 0"><div class="kpi red"><b class="num">${kmf(r.km)} km</b><span>afstand</span></div><div class="kpi"><b class="num">${fmtT(r.s)}</b><span>beweegtijd</span></div><div class="kpi"><b class="num">${fmtP(p)}</b><span>min/km</span></div><div class="kpi"><b class="num">${r.hr||'–'}</b><span>gem. hartslag</span></div><div class="kpi"><b class="num">${r.cad?Math.round(r.cad):'–'}</b><span>cadans</span></div></div>
+ ${SLEEP[r.d]?`<p class="note" style="margin-top:-6px">Slaap de nacht ervoor (Garmin): ${sleepLine(SLEEP[r.d])}</p>`:''}
  ${verdict+bad?`<p><b>${bad?verdict+' van '+(verdict+bad)+' doelen gehaald':'Alle doelen gehaald'}.</b> ${bad?'Rood is waar je van het doel afweek.':''}</p>`:''}
  <h3>Doel tegen resultaat</h3><div class="cmps">${rows.join('')}</div>
  ${zs?`<h3 style="margin-top:18px">Tijd per hartslagzone</h3><div class="bar" style="height:18px">${zm.map((v,i)=>`<i style="width:${(v/zs*100).toFixed(1)}%;background:var(--z${i+1})" title="Z${i+1} ${Math.round(v)} min"></i>`).join('')}</div><div class="legend">${zm.map((v,i)=>v?`<span><i style="background:var(--z${i+1})"></i>Z${i+1} ${Math.round(v)} min</span>`:'').join('')}</div>`:''}
@@ -833,6 +839,22 @@ async function sync(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').di
  finally{syncing=false;$('syncBtn').disabled=false}}
 $('syncBtn').addEventListener('click',()=>sync(true));
 
+/* ---------- Garmin sleep ---------- */
+let SLEEP={},sleepMsg='';
+const SQ={EXCELLENT:'uitstekend',GOOD:'goed',FAIR:'redelijk',POOR:'matig'};
+function hm(sec){sec=+sec||0;const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h+'u'+String(m).padStart(2,'0')}
+function sleepLvl(n){if(!n)return undefined;const sc=n.sc;if(sc!=null)return sc>=80?3:sc>=60?2:1;return n.dur>=7*3600?3:n.dur>=6*3600?2:1}
+function sleepLine(n){if(!n)return'';return `${hm(n.dur)} geslapen${n.sc!=null?` · score <b>${n.sc}</b>${SQ[n.q]?' ('+SQ[n.q]+')':''}`:''}${n.deep?' · diep '+hm(n.deep):''}${n.rem?' · REM '+hm(n.rem):''}${n.awake?' · wakker '+hm(n.awake):''}`}
+function parseSleep(res){let p=res&&res.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch{p=null}}
+ if(!p||!Array.isArray(p.records)){p=null;for(const c of (res&&res.content)||[]){if(c&&c.type==='text'){try{const j=JSON.parse(c.text);if(j&&Array.isArray(j.records)){p=j;break}}catch{}}}}
+ return p?p.records:[]}
+async function loadSleep(){if(!mcp)return;try{const res=await mcp.callTool('athletedata','garmin_get_sleep',{start_date:ymd(addD(pd(today),-34)),end_date:today,limit:60},{cache:{staleTime:18e5,gcTime:864e5}});
+  parseSleep(res).forEach(r=>{const d=String(r.calendarDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const os=r.overallSleepScore||{};
+   SLEEP[d]={dur:+r.durationInSeconds||0,deep:+r.deepSleepDurationInSeconds||0,rem:+r.remSleepInSeconds||0,awake:+r.awakeDurationInSeconds||0,sc:Number.isFinite(+os.value)&&os.value!=null?+os.value:null,q:String(os.qualifierKey||'')}});
+  sleepMsg='';LS.set('sleep',SLEEP)}
+ catch(e){const c=e&&e.code;sleepMsg=c==='server_not_connected'||c==='not_granted'?'Garmin (athletedata) is niet gekoppeld voor deze weergave.':c==='needs_reauth'?'Garmin moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':'Slaap ophalen uit Garmin lukte niet.'}
+ if(view()==='mindset')renderMindset()}
+function ciS(d){const c=CI[d]||{};return c.s!=null?c.s:sleepLvl(SLEEP[d])}
 /* ---------- mindset ---------- */
 const MS_DEF={fil:'Eerst mentaal en fysiek in topvorm, dan komt de rest vanzelf. Goed leven, gezond eten en regelmatig sporten zijn de basis. Zakelijk succes komt daarna, niet andersom.\n\nIk wil niet succesvol zijn en me ondertussen ongezond en somber voelen. Mijn leven is goed: mijn gezin, mijn opleiding, de paarden. Daar wil ik met een helder hoofd van genieten.',
  pri:'Regelmaat boven perfectie.\nEen gemiste run is oké. De volgende telt.\nOverdag goed eten, dan blijft de avond rustig.\nPiekerhoofd? Naar buiten. Een rustig rondje telt ook.\nEerst mijn lijf en hoofd, dan de rest.\nNiet alles hoeft vandaag.',
@@ -847,7 +869,8 @@ function renderMindset(){
  [['fil','ms-fil'],['pri','ms-pri'],['ver','ms-ver']].forEach(([k,id])=>{const e=$(id);if(document.activeElement!==e)e.value=MS[k]||''});
  renderCI();renderMsChart()}
 function renderCI(){const c=CI[ciDay]||{};$('ciTitle').textContent=ciDay===today?'Check-in vandaag':'Check-in '+DAG[(pd(ciDay).getDay()+6)%7]+' '+nlD(ciDay);$('ciNext').disabled=ciDay>=today;
- $('ciForm').innerHTML=CIQ.map(([k,l,opts])=>`<div class="ciq"><span>${l}</span><div class="seg" role="group" aria-label="${l}">${opts.map(([v,t])=>`<button type="button" data-ci="${k}" data-v="${v}" aria-pressed="${c[k]===v}">${t}</button>`).join('')}</div></div>`).join('');
+ const sl=SLEEP[ciDay],auto=c.s==null&&sl;$('ciSleep').innerHTML=sl?`<b>Garmin, afgelopen nacht:</b> ${sleepLine(sl)}`:esc(sleepMsg||(mcp?'':''));
+ $('ciForm').innerHTML=CIQ.map(([k,l,opts])=>`<div class="ciq"><span>${l}${k==='s'&&auto?' <span class="note">(ingevuld vanuit Garmin, tik om aan te passen)</span>':''}</span><div class="seg" role="group" aria-label="${l}">${opts.map(([v,t])=>`<button type="button" data-ci="${k}" data-v="${v}" aria-pressed="${(k==='s'?ciS(ciDay):c[k])===v}">${t}</button>`).join('')}</div></div>`).join('');
  if(document.activeElement!==$('ciNote'))$('ciNote').value=c.n||''}
 function renderMsChart(){const days=[];for(let i=27;i>=0;i--)days.push(ymd(addD(pd(today),-i)));
  const km={};runs.forEach(r=>{km[r.d]=(km[r.d]||0)+(+r.km||0)});const W=Math.max(320,Math.min(860,($('msChart').clientWidth||600))),H=190,L=58,R=8,T=10,B=26,bw=(W-L-R)/28;const mx=Math.max(10,...days.map(d=>km[d]||0));
@@ -864,7 +887,19 @@ function renderMsChart(){const days=[];for(let i=27;i>=0;i--)days.push(ymd(addD(
  const last=days.slice(-14).filter(d=>CI[d]&&CI[d].m);const low=last.filter(d=>CI[d].m<=2).length;
  if(last.length>=5&&low/last.length>=.6)out.push(`<span class="cutbox" style="display:block">Je hebt de laatste twee weken vaak "zwaar" of "matig" aangetikt. Dat mag er zijn. Praat er eens over met iemand die je vertrouwt, of met je huisarts.</span>`);
  if(!out.length)out.push(all.length?'Nog even doorgaan met inchecken. Na een paar weken zie je hier wat jou goed doet.':'Nog geen check-ins. Begin vandaag hierboven.');
- $('msSum').innerHTML=out.map(x=>`<p>${x}</p>`).join('')}
+ const sd=all.filter(d=>SLEEP[d]&&SLEEP[d].sc!=null),g1=sd.filter(d=>SLEEP[d].sc>=75),g0=sd.filter(d=>SLEEP[d].sc<75);if(g1.length>=3&&g0.length>=3)out.splice(out.length-(out.at(-1).includes('cutbox')?1:0),0,`Na een goede nacht (Garmin-score 75+) was je stemming <b>${nlN(av(g1).toFixed(1))}</b>, na een mindere nacht <b>${nlN(av(g0).toFixed(1))}</b>.`);
+ $('msSum').innerHTML=out.map(x=>`<p>${x}</p>`).join('');renderSleepChart(days,km)}
+function renderSleepChart(days,km){const el=$('slChart');const has=days.filter(d=>SLEEP[d]);if(!has.length){el.innerHTML=`<p class="note">${esc(sleepMsg||(mcp?'Slaap wordt uit Garmin gehaald…':'Slaap uit Garmin is beschikbaar als de app in claude.ai open staat met je Garmin gekoppeld.'))}</p>`;return}
+ const W=Math.max(320,Math.min(860,(el.clientWidth||600))),H=170,L=34,R=8,T=8,B=26,bw=(W-L-R)/28,mxh=10;const y=h=>T+(mxh-h)/mxh*(H-T-B);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Uren slaap per nacht uit Garmin, laatste 4 weken"><rect x="${L}" y="${y(9)}" width="${W-L-R}" height="${y(7)-y(9)}" fill="#2e9e5b" opacity=".08"/>`;
+ [0,4,7,9].forEach(h=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(h)}" y2="${y(h)}" stroke="#e3e6ee"/><text x="${L-5}" y="${y(h)+4}" text-anchor="end" font-size="11" fill="#5b6375">${h}u</text>`});
+ days.forEach((d,i)=>{const n=SLEEP[d];const x=L+i*bw;if(n){const hh=n.dur/3600,col=n.sc==null?'#8a93a6':n.sc>=80?'#2e9e5b':n.sc>=60?'#e2a11b':'#d64545';
+  s+=`<rect x="${(x+bw*.15).toFixed(1)}" y="${y(Math.min(hh,mxh)).toFixed(1)}" width="${(bw*.7).toFixed(1)}" height="${(y(0)-y(Math.min(hh,mxh))).toFixed(1)}" fill="${col}" rx="2"><title>Nacht naar ${nlD(d)}: ${hm(n.dur)}${n.sc!=null?', score '+n.sc:''}${km[ymd(addD(pd(d),-1))]?' (dag ervoor gelopen)':''}</title></rect>`;
+  if(km[ymd(addD(pd(d),-1))])s+=`<circle cx="${(x+bw/2).toFixed(1)}" cy="${(y(Math.min(hh,mxh))-6).toFixed(1)}" r="2.5" fill="#f26b1d"/>`}
+  if((pd(d).getDay()+6)%7===0)s+=`<text x="${(x+bw/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#5b6375">${nlD(d)}</text>`});
+ const sc=has.filter(d=>SLEEP[d].sc!=null);const avg=a=>a.reduce((x,d)=>x+SLEEP[d].sc,0)/a.length;const r1=sc.filter(d=>km[ymd(addD(pd(d),-1))]),r0=sc.filter(d=>!km[ymd(addD(pd(d),-1))]);
+ const avh=has.reduce((x,d)=>x+SLEEP[d].dur,0)/has.length;
+ el.innerHTML=s+`</svg><p class="note">Balk = uren slaap per nacht (groen score 80+, geel 60–79, rood lager). Oranje stip = je liep de dag ervoor. Groene band = 7 tot 9 uur.</p><p>Gemiddeld <b>${hm(avh)}</b> per nacht${sc.length?`, slaapscore <b>${Math.round(avg(sc))}</b>`:''}.${r1.length>=3&&r0.length>=3?` Na een loopdag was je score gemiddeld <b>${Math.round(avg(r1))}</b>, anders <b>${Math.round(avg(r0))}</b>.`:''}</p>`}
 [['fil','ms-fil'],['pri','ms-pri'],['ver','ms-ver']].forEach(([k,id])=>$(id).addEventListener('input',e=>{MS[k]=e.target.value;saveMS();if(k!=='ver'){const a=document.activeElement;renderMindset();a&&a.focus()}}));
 $('ciForm').addEventListener('click',e=>{const b=e.target.closest('button[data-ci]');if(!b)return;const k=b.dataset.ci,v=+b.dataset.v;const c={...(CI[ciDay]||{})};c[k]=c[k]===v?undefined:v;if(c[k]===undefined)delete c[k];CI[ciDay]=c;saveCI();renderCI();renderMsChart();const nb=$('ciForm').querySelector(`button[data-ci="${k}"][data-v="${v}"]`);nb&&nb.focus()});
 $('ciNote').addEventListener('input',e=>{CI[ciDay]={...(CI[ciDay]||{}),n:e.target.value.slice(0,300)};saveCI()});
@@ -872,7 +907,7 @@ $('ciPrev').addEventListener('click',()=>{ciDay=ymd(addD(pd(ciDay),-1));renderCI
 $('ciNext').addEventListener('click',()=>{if(ciDay<today){ciDay=ymd(addD(pd(ciDay),1));renderCI()}});
 
 /* boot */
-const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;const lf=LS.get('food');if(lf)Object.assign(FOOD,lf);const lm=LS.get('ms');if(lm)MS={...MS_DEF,...lm};const lc=LS.get('ci');if(lc)CI=lc;
+const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;const lf=LS.get('food');if(lf)Object.assign(FOOD,lf);const lm=LS.get('ms');if(lm)MS={...MS_DEF,...lm};const lc=LS.get('ci');if(lc)CI=lc;const lsl=LS.get('sleep');if(lsl)SLEEP=lsl;
 mergeRuns();render();
 (async()=>{const C=window.claude;if(!C||!C.use){setSync('Gegevens uit je Strava-database t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>. Live sync werkt in claude.ai.');$('syncBtn').disabled=true;return}
  try{db=await C.use('db')}catch{db=null}
@@ -893,7 +928,7 @@ mergeRuns();render();
   catch(e){$('fSaved').textContent=e&&e.code==='rate_limited'?'Even te druk, probeer het zo opnieuw.':'Schatten lukte niet.';if(e&&e.code==='not_granted')cb.hidden=true}
   finally{cb.disabled=false;cb.textContent='Bereken koolhydraten en eiwit'}})}
  try{mcp=await C.use('mcp')}catch{mcp=null}
- if(mcp)sync(false);else{setSync('Live sync met Strava is hier niet beschikbaar. Gegevens t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>.');$('syncBtn').disabled=true}})();
+ if(mcp){sync(false);loadSleep()}else{setSync('Live sync met Strava is hier niet beschikbaar. Gegevens t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>.');$('syncBtn').disabled=true}})();
 }
 
 </script>
