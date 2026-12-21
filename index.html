@@ -169,6 +169,9 @@ button.pri{background:var(--red);border-color:var(--red)}
 #todayKpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px}#todayKpis .num{font-size:28px}#todayKpis .kpi.red{border-color:var(--line)}
 .sx summary{cursor:pointer;color:var(--redd);font-size:14px;font-weight:600;padding:6px 0;min-height:32px}.sxt{margin-top:6px;line-height:1.5}
 .top{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}@media(max-width:760px){.top{grid-template-columns:1fr;gap:16px}.big{font-size:96px}.bib{grid-template-columns:repeat(4,minmax(0,1fr));padding:16px 12px 12px;gap:4px 8px}.bib .num{font-size:24px}.bib div span{font-size:11.5px}}
+.bmchips{margin:12px 0 8px}.bmchips button{min-height:38px;padding:6px 12px;font-size:14px}
+.bmk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px 16px;margin-top:8px}.bmk .num{font-size:30px;display:block}.bmk span{font-size:13px;color:var(--mut)}
+#v-slaap .fhead,#v-mindset .fhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -323,8 +326,8 @@ button.pri{background:var(--red);border-color:var(--red)}
   <p class="note">Merk je dat somberheid of piekeren blijft hangen of zwaarder wordt? Dan is een gesprek met je huisarts een goede stap. Dat is net zo normaal als naar de fysio gaan met een kuit.</p>
  </section>
  <section class="view" id="v-slaap">
-  <h2>Slaap</h2>
-  <p class="note">Uit je Garmin. Tik op een balk voor de cijfers van die nacht.</p>
+  <h2>Slaap en herstel</h2>
+  <p class="note">Uit je Garmin. Tik op een balk of in een grafiek voor de cijfers van die dag.</p>
   <div class="card">
    <h3 style="margin-top:0">Uren en score per nacht</h3>
    <div id="slChart"></div>
@@ -333,6 +336,12 @@ button.pri{background:var(--red);border-color:var(--red)}
    <div class="fhead"><h3 style="margin:0">Slaapfasen: diep, licht en REM</h3><select id="slRng" aria-label="Periode" style="width:auto"><option value="28">4 weken</option><option value="91">3 maanden</option><option value="182">6 maanden</option><option value="365">1 jaar</option><option value="0">Alles</option></select></div>
    <div id="slPh" style="margin-top:8px"></div>
    <div id="slPhDet"></div>
+  </div>
+  <div class="card">
+   <div class="fhead"><h3 style="margin:0">Herstel over tijd</h3><select id="bmRng" aria-label="Periode" style="width:auto"><option value="28">4 weken</option><option value="91" selected>3 maanden</option><option value="182">6 maanden</option><option value="365">1 jaar</option><option value="0">Alles</option></select></div>
+   <div class="seg bmchips" id="bmChips" role="group" aria-label="Meetwaarde"></div>
+   <div id="bmChart"></div>
+   <div id="bmSum"></div>
   </div>
  </section>
  <section class="view" id="v-rapport">
@@ -879,7 +888,7 @@ function renderRapport(M){if(!repMon)repMon=monday(today);const mon=repMon,W=wee
 
 let LASTM={};
 function render(){buildPlan();const M=match();LASTM=M;renderHeader();const v=view();
- if(v==='vandaag'){renderToday(M);renderHerstel();renderNight();renderKm();renderFood()}if(v==='slaap')renderMindset();if(v==='rapport')renderRapport(M);if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='mindset')renderMindset();if(v==='doelen')fillGoals()}
+ if(v==='vandaag'){renderToday(M);renderHerstel();renderNight();renderKm();renderFood()}if(v==='slaap'){renderMindset();renderBody()}if(v==='rapport')renderRapport(M);if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='mindset')renderMindset();if(v==='doelen')fillGoals()}
 
 /* events */
 addEventListener('hashchange',render);
@@ -1099,6 +1108,33 @@ function renderPhases(){const el=$('slPh');if(!el)return;const keys=Object.keys(
  el._items=items;const sel=items.find(x=>x.key===slSel)||items.at(-1);phDet(sel)}
 function phDet(it){if(!it){$('slPhDet').innerHTML='';return}const t=it.dur||1;
  $('slPhDet').innerHTML=`<div class="cutbox" style="background:#f4f6fb"><b>${esc(it.lab)}</b>${it.n>1?` (${it.n} nachten)`:''}: ${hm(it.dur)} geslapen${it.sc!=null?` · score <b>${it.sc}</b>`:''}<br>${['deep','light','rem'].map(k=>`${PHN[k]} <b>${hm(it[k])}</b> (${Math.round(it[k]/t*100)}%)`).join(' · ')} · wakker ${hm(it.awake)}</div>`}
+/* ---------- herstel over tijd ---------- */
+const BM=[['hrv','HRV','ms','her',1,'Hartslagvariabiliteit in de nacht. Hoger dan je eigen normaal = goed hersteld.'],['rhr','Rusthartslag','bpm','her',-1,'Lager is meestal beter: je hart werkt efficiënter. Een paar slagen hoger dan normaal kan wijzen op vermoeidheid of ziekte.'],['stress','Stress','','her',-1,'Garmin-stress gemiddeld over de dag, 0 tot 100. Onder 25 is rustig.'],['bb_max','Body Battery','','her',1,'Hoogste Body Battery van de dag: hoe goed je bent opgeladen.'],['gereed','Gereedheid','','pre',1,'Garmin-trainingsgereedheid, 0 tot 100.'],['vo2max','VO2max','','pre',1,'Schatting van je conditie door Garmin. Stijgt langzaam als je goed traint.'],['adem','Ademhaling','/min','her',-1,'Ademhalingen per minuut in de nacht.'],['stappen','Stappen','','her',1,'Stappen per dag.']];
+let bmK='hrv',bmR=91,bmSel=null;
+function bmSeries(k,src){const T=src==='pre'?WH.pre:WH.her;return Object.keys(T).filter(d=>T[d]&&T[d][k]!=null&&Number.isFinite(+T[d][k])).sort().map(d=>({d,v:+T[d][k],band:k==='hrv'&&Array.isArray(T[d].hrv_band)?T[d].hrv_band:null}))}
+function renderBody(){const el=$('bmChart');if(!el)return;const M=BM.find(m=>m[0]===bmK);
+ $('bmChips').innerHTML=BM.map(m=>`<button type="button" data-bm="${m[0]}" aria-pressed="${m[0]===bmK}">${m[1]}</button>`).join('');
+ const all=bmSeries(M[0],M[3]);if(!all.length){el.innerHTML=`<p class="note">${WH.ok?'Nog geen '+esc(M[1])+'-gegevens gevonden.':'Gegevens worden geladen uit je datawarehouse…'}</p>`;$('bmSum').innerHTML='';return}
+ const from=bmR?ymd(addD(pd(today),-bmR+1)):all[0].d;const S=all.filter(x=>x.d>=from);if(!S.length){el.innerHTML='<p class="note">Geen gegevens in deze periode.</p>';$('bmSum').innerHTML='';return}
+ const ma=S.map((x,i)=>{const w=S.filter(y=>y.d<=x.d&&y.d>ymd(addD(pd(x.d),-7)));return w.reduce((a,y)=>a+y.v,0)/w.length});
+ const vals=S.map(x=>x.v).concat(S.flatMap(x=>x.band||[]).filter(v=>v!=null));let lo=Math.min(...vals),hi=Math.max(...vals);const pad=(hi-lo)*.12||1;lo-=pad;hi+=pad;
+ const d0=pd(S[0].d),d1=pd(S.at(-1).d),span=Math.max(1,(d1-d0)/864e5);
+ const W=Math.max(320,Math.min(860,el.clientWidth||600)),H=210,L=40,R=10,T=10,B=26;const X=d=>L+((pd(d)-d0)/864e5)/span*(W-L-R),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+ let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(M[1])} per dag">`;
+ const tk=[lo+pad,(lo+hi)/2,hi-pad];tk.forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)"/><text x="${L-5}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end" font-size="11">${Math.round(v)}</text>`});
+ const bd=S.filter(x=>x.band&&x.band[0]!=null&&x.band[1]!=null);if(bd.length>1)s+=`<path d="M${bd.map(x=>X(x.d).toFixed(1)+','+Y(x.band[1]).toFixed(1)).join('L')}L${bd.slice().reverse().map(x=>X(x.d).toFixed(1)+','+Y(x.band[0]).toFixed(1)).join('L')}Z" fill="var(--ok)" opacity=".13"/>`;
+ const r=S.length>120?1.6:2.6;S.forEach(x=>{s+=`<circle cx="${X(x.d).toFixed(1)}" cy="${Y(x.v).toFixed(1)}" r="${x.d===bmSel?5:r}" fill="${x.d===bmSel?'var(--acc)':'var(--mut)'}" opacity="${x.d===bmSel?1:.55}"/>`});
+ s+=`<path d="M${S.map((x,i)=>X(x.d).toFixed(1)+','+Y(ma[i]).toFixed(1)).join('L')}" fill="none" stroke="var(--redd)" stroke-width="2.5" stroke-linejoin="round"/>`;
+ let lastM='',lx=-99;S.forEach(x=>{const m=x.d.slice(0,7),xx=X(x.d);const lab=span<=45?((pd(x.d).getDay()+6)%7===0?nlD(x.d):''):(m!==lastM?pd(x.d).toLocaleDateString('nl-NL',{month:'short'}):'');lastM=m;if(lab&&xx-lx>30){lx=xx;s+=`<text x="${xx.toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10">${lab}</text>`}});
+ s+=`<rect id="bmHit" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent" style="cursor:crosshair"/></svg>`;
+ el.innerHTML=s;el._S=S;el._X=X;el._W=W;
+ const av=a=>a.reduce((x,y)=>x+y.v,0)/a.length;const last=S.at(-1),l7=S.filter(x=>x.d>ymd(addD(pd(last.d),-7))),f7=S.filter(x=>x.d<ymd(addD(pd(S[0].d),7)));
+ const fmt=v=>k=>M[0]==='stappen'?Math.round(v).toLocaleString('nl-NL'):M[0]==='vo2max'||M[0]==='adem'?nlN(v.toFixed(1)):Math.round(v);
+ const ch=S.length>=14?av(l7)-av(f7):null;const good=ch==null?null:(ch*M[4]>0);
+ const sel=S.find(x=>x.d===bmSel);
+ $('bmSum').innerHTML=`<div class="bmk"><div><b class="num">${fmt(last.v)()}</b><span>${M[2]?esc(M[2])+' · ':''}laatste (${nlD(last.d)})</span></div><div><b class="num">${fmt(av(l7))()}</b><span>gem. laatste 7 dagen</span></div><div><b class="num">${fmt(av(S))()}</b><span>gem. deze periode</span></div>${ch!=null&&Math.abs(ch)>=.05?`<div><b class="num" style="color:var(--${good?'ok':'bad'})">${ch>0?'+':'−'}${fmt(Math.abs(ch))()}</b><span>t.o.v. begin periode</span></div>`:''}</div>
+ ${sel?`<p class="cutbox" style="margin:10px 0 0">${DAG[(pd(sel.d).getDay()+6)%7]} ${nlD(sel.d)} ${sel.d.slice(0,4)}: <b>${fmt(sel.v)()} ${esc(M[2])}</b>${sel.band?` · jouw normaal ${Math.round(sel.band[0])}–${Math.round(sel.band[1])}`:''}${(()=>{const r=runs.filter(x=>x.d===sel.d);return r.length?' · gelopen: '+r.map(x=>kmf(x.km)+' km').join(', '):''})()}</p>`:''}
+ <p class="note">${esc(M[5])} Grijze stip = dag, blauwe lijn = gemiddelde van 7 dagen${bd.length>1?', groene band = jouw normale bereik volgens Garmin':''}. Tik in de grafiek op een dag.</p>`}
 function renderSleepChart(days,km){renderPhases();const el=$('slChart');const has=days.filter(d=>SLEEP[d]);if(!has.length){el.innerHTML=`<p class="note">${esc(sleepMsg||(mcp?'Slaap wordt uit Garmin gehaald…':'Slaap uit Garmin is beschikbaar als de app in claude.ai open staat met je Garmin gekoppeld.'))}</p>`;return}
  const W=Math.max(320,Math.min(860,(el.clientWidth||600))),H=170,L=34,R=8,T=8,B=26,bw=(W-L-R)/28,mxh=10;const y=h=>T+(mxh-h)/mxh*(H-T-B);
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Uren slaap per nacht uit Garmin, laatste 4 weken"><rect x="${L}" y="${y(9)}" width="${W-L-R}" height="${y(7)-y(9)}" fill="#2e9e5b" opacity=".08"/>`;
@@ -1118,6 +1154,9 @@ $('ciNext').addEventListener('click',()=>{if(ciDay<today){ciDay=ymd(addD(pd(ciDa
 
 $('slRng').addEventListener('change',e=>{slRng=+e.target.value;slSel=null;renderPhases()});
 $('slPh').addEventListener('click',e=>{const r=e.target.closest('[data-ph]');if(!r)return;const it=$('slPh')._items[+r.dataset.ph];slSel=it.key;renderPhases()});
+$('bmChips').addEventListener('click',e=>{const b=e.target.closest('[data-bm]');if(!b)return;bmK=b.dataset.bm;bmSel=null;renderBody();const nb=$('bmChips').querySelector(`[data-bm="${bmK}"]`);nb&&nb.focus()});
+$('bmRng').addEventListener('change',e=>{bmR=+e.target.value;bmSel=null;renderBody()});
+$('bmChart').addEventListener('click',e=>{const el=$('bmChart');if(!el._S)return;const sv=el.querySelector('svg');const r=sv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*el._W;let best=null,bd=1e9;el._S.forEach(p=>{const dd=Math.abs(el._X(p.d)-x);if(dd<bd){bd=dd;best=p}});if(best){bmSel=best.d;renderBody()}});
 /* boot */
 const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;const lf=LS.get('food');if(lf)Object.assign(FOOD,lf);const lm=LS.get('ms');if(lm)MS={...MS_DEF,...lm};const lc=LS.get('ci');if(lc)CI=lc;const lsl=LS.get('sleep');if(lsl)SLEEP=lsl;
 mergeRuns();render();
