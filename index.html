@@ -845,14 +845,21 @@ const SQ={EXCELLENT:'uitstekend',GOOD:'goed',FAIR:'redelijk',POOR:'matig'};
 function hm(sec){sec=+sec||0;const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h+'u'+String(m).padStart(2,'0')}
 function sleepLvl(n){if(!n)return undefined;const sc=n.sc;if(sc!=null)return sc>=80?3:sc>=60?2:1;return n.dur>=7*3600?3:n.dur>=6*3600?2:1}
 function sleepLine(n){if(!n)return'';return `${hm(n.dur)} geslapen${n.sc!=null?` · score <b>${n.sc}</b>${SQ[n.q]?' ('+SQ[n.q]+')':''}`:''}${n.deep?' · diep '+hm(n.deep):''}${n.rem?' · REM '+hm(n.rem):''}${n.awake?' · wakker '+hm(n.awake):''}`}
-function parseSleep(res){let p=res&&res.payload;if(typeof p==='string'){try{p=JSON.parse(p)}catch{p=null}}
- if(!p||!Array.isArray(p.records)){p=null;for(const c of (res&&res.content)||[]){if(c&&c.type==='text'){try{const j=JSON.parse(c.text);if(j&&Array.isArray(j.records)){p=j;break}}catch{}}}}
- return p?p.records:[]}
-async function loadSleep(){if(!mcp)return;try{const res=await mcp.callTool('athletedata','garmin_get_sleep',{start_date:ymd(addD(pd(today),-34)),end_date:today,limit:60},{cache:{staleTime:18e5,gcTime:864e5}});
-  parseSleep(res).forEach(r=>{const d=String(r.calendarDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const os=r.overallSleepScore||{};
-   SLEEP[d]={dur:+r.durationInSeconds||0,deep:+r.deepSleepDurationInSeconds||0,rem:+r.remSleepInSeconds||0,awake:+r.awakeDurationInSeconds||0,sc:Number.isFinite(+os.value)&&os.value!=null?+os.value:null,q:String(os.qualifierKey||'')}});
-  sleepMsg='';LS.set('sleep',SLEEP)}
- catch(e){const c=e&&e.code;sleepMsg=c==='server_not_connected'||c==='not_granted'?'Garmin (athletedata) is niet gekoppeld voor deze weergave.':c==='needs_reauth'?'Garmin moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':'Slaap ophalen uit Garmin lukte niet.'}
+function parseSleep(res){const out=[],seen=new Set();
+ const walk=(v,dep)=>{if(!v||dep>6)return;if(typeof v==='string'){const t=v.trim();if(t[0]==='{'||t[0]==='['){try{walk(JSON.parse(t),dep+1)}catch{const i=t.indexOf('{"records"');if(i>=0)try{walk(JSON.parse(t.slice(i)),dep+1)}catch{}}}return}
+  if(Array.isArray(v)){v.forEach(x=>walk(x,dep+1));return}if(typeof v!=='object')return;
+  if(v.calendarDate&&(v.durationInSeconds!=null||v.overallSleepScore||v.sleepTimeSeconds!=null)){if(!seen.has(v.calendarDate)){seen.add(v.calendarDate);out.push(v)}return}
+  for(const k in v)if(k!=='_meta')walk(v[k],dep+1)};
+ if(res){walk(res.payload,0);walk(res.structuredContent,0);(res.content||[]).forEach(c=>{if(c&&c.type==='text')walk(c.text,0)})}
+ return out}
+async function loadSleep(){if(!mcp)return;sleepMsg='';let done=false;const to=setTimeout(()=>{if(!done){sleepMsg='Garmin reageert nog niet. Sta je toestemming toe als daarom gevraagd wordt, of herlaad de pagina.';if(view()==='mindset')renderMindset()}},25000);
+ try{const res=await mcp.callTool('athletedata','garmin_get_sleep',{start_date:ymd(addD(pd(today),-34)),end_date:today,limit:60},{cache:{staleTime:18e5,gcTime:864e5}});done=true;
+  const recs=parseSleep(res);
+  recs.forEach(r=>{const d=String(r.calendarDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const os=r.overallSleepScore||{};const sv=typeof os==='number'?os:os.value;
+   SLEEP[d]={dur:+(r.durationInSeconds??r.sleepTimeSeconds)||0,deep:+(r.deepSleepDurationInSeconds??r.deepSleepSeconds)||0,rem:+(r.remSleepInSeconds??r.remSleepSeconds)||0,awake:+(r.awakeDurationInSeconds??r.awakeSleepSeconds)||0,sc:sv!=null&&Number.isFinite(+sv)?+sv:null,q:String(os.qualifierKey||'')}});
+  sleepMsg=recs.length?'':'Garmin gaf antwoord, maar er zaten geen nachten in voor de laatste 5 weken.';LS.set('sleep',SLEEP)}
+ catch(e){done=true;const c=e&&e.code;sleepMsg=c==='server_not_connected'||c==='not_granted'?'Garmin (athletedata) is niet gekoppeld of niet toegestaan voor deze app.':c==='needs_reauth'?'Garmin moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':'Slaap ophalen uit Garmin lukte niet'+(c?' ('+c+')':'')+'.'}
+ finally{clearTimeout(to)}
  if(view()==='mindset')renderMindset()}
 function ciS(d){const c=CI[d]||{};return c.s!=null?c.s:sleepLvl(SLEEP[d])}
 /* ---------- mindset ---------- */
