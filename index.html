@@ -115,7 +115,7 @@ textarea{min-height:150px;line-height:1.5}
 @media(max-width:760px){.top{grid-template-columns:1fr}.wk{grid-template-columns:84px minmax(0,1fr);}.wk .tot{grid-column:1/-1}.sess{grid-template-columns:58px minmax(0,1fr)}.sess .st{grid-column:2;justify-self:start}.cmp{grid-template-columns:90px 1fr 1fr}}
 @media(prefers-reduced-motion:no-preference){.bar i{transition:width .4s}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
-.menu{border-top:1px solid #e3e6ee;margin-top:6px}.mi{padding:9px 0;border-bottom:1px solid #e3e6ee}.mh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:2px}.mh span{font-size:.85em;color:#5b6375;white-space:nowrap}.mt{border-bottom:0}.cutbox{background:#eef3ff;border-left:3px solid var(--red);padding:9px 11px;border-radius:6px;margin:10px 0;font-size:.92em}
+.menu{border-top:1px solid #e3e6ee;margin-top:6px}.mi{padding:9px 0;border-bottom:1px solid #e3e6ee}.mh{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:2px}.mh span{font-size:.85em;color:#5b6375;white-space:nowrap}.mt{border-bottom:0}.msq p{font-size:1.08em;line-height:1.55;margin:0 0 10px}.mspri{margin:0;padding-left:22px;line-height:1.7;font-weight:600}.ciq{margin:10px 0}.ciq>span{display:block;font-weight:600;margin-bottom:4px}#v-mindset .fhead{display:flex;justify-content:space-between;align-items:center}.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-height:40px;padding:6px 12px}.seg button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}#v-mindset .card{margin-bottom:14px}.cutbox{background:#eef3ff;border-left:3px solid var(--red);padding:9px 11px;border-radius:6px;margin:10px 0;font-size:.92em}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -135,7 +135,7 @@ textarea{min-height:150px;line-height:1.5}
    </div>
   </div>
   <nav aria-label="Onderdelen">
-   <a href="#vandaag">Vandaag</a><a href="#schema">Schema</a><a href="#trends">Trends</a><a href="#hartslag">Hartslag</a><a href="#vergelijk">Vergelijken</a><a href="#doelen">Doelen</a>
+   <a href="#vandaag">Vandaag</a><a href="#schema">Schema</a><a href="#trends">Trends</a><a href="#hartslag">Hartslag</a><a href="#vergelijk">Vergelijken</a><a href="#mindset">Mindset</a><a href="#doelen">Doelen</a>
   </nav>
  </div>
 </header>
@@ -235,6 +235,38 @@ textarea{min-height:150px;line-height:1.5}
   </div>
  </section>
 
+ <section class="view" id="v-mindset">
+  <h2>Mindset</h2>
+  <p class="note">Voor jezelf: waarom je loopt, hoe je in elkaar zit en hoe het gaat. Alleen jij ziet dit. Alles wordt meteen opgeslagen.</p>
+  <div class="card">
+   <h3 style="margin-top:0">Mijn filosofie</h3>
+   <div id="msFilView" class="msq"></div>
+   <details><summary>Aanpassen</summary><textarea id="ms-fil" style="min-height:130px;margin-top:8px"></textarea></details>
+  </div>
+  <div class="card">
+   <h3 style="margin-top:0">Mijn principes</h3>
+   <ol id="msPri" class="mspri"></ol>
+   <details><summary>Aanpassen (1 principe per regel)</summary><textarea id="ms-pri" style="min-height:150px;margin-top:8px"></textarea></details>
+  </div>
+  <div class="card">
+   <h3 style="margin-top:0">Mijn verhaal</h3>
+   <p class="note" style="margin-top:0">Wat er in je hoofd speelt en wat je helpt. Schrijf het in je eigen woorden.</p>
+   <textarea id="ms-ver" style="min-height:130px"></textarea>
+  </div>
+  <div class="card">
+   <div class="fhead"><h3 style="margin:0" id="ciTitle">Check-in vandaag</h3><span><button type="button" id="ciPrev" aria-label="Vorige dag">‹</button> <button type="button" id="ciNext" aria-label="Volgende dag">›</button></span></div>
+   <p class="note" style="margin-top:4px">Tien seconden: tik aan hoe het gaat. Zo zie je na een paar weken wat jou goed doet.</p>
+   <div id="ciForm"></div>
+   <label for="ciNote" style="margin-top:10px">Iets kwijt? (mag leeg)</label><input id="ciNote" type="text" placeholder="Bijv. druk op werk, maar run deed goed">
+   <span class="saved" id="ciSaved" aria-live="polite"></span>
+  </div>
+  <div class="card">
+   <h3 style="margin-top:0">Stemming en lopen, laatste 4 weken</h3>
+   <div id="msChart"></div>
+   <div id="msSum"></div>
+  </div>
+  <p class="note">Merk je dat somberheid of piekeren blijft hangen of zwaarder wordt? Dan is een gesprek met je huisarts een goede stap. Dat is net zo normaal als naar de fysio gaan met een kuit.</p>
+ </section>
  <section class="view" id="v-doelen">
   <h2>Mijn intenties en doelen</h2>
   <p class="note">Ingevuld vanuit je trainingsschema. Pas aan wat niet klopt; alles wordt meteen opgeslagen en de hele app rekent ermee.</p>
@@ -685,12 +717,12 @@ function flash(t){$('savedMsg').textContent=t;setTimeout(()=>{$('savedMsg').text
 
 /* ---------- render all ---------- */
 function mergeRuns(){const m=new Map(SNAP.map(r=>[r.id,r]));for(const r of Object.values(synced))m.set(r.id,r);runs=[...m.values()].filter(r=>r.km>0&&r.s/r.km<720).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));$('lastDate').textContent=runs.length?nlD(runs.at(-1).d)+' '+runs.at(-1).d.slice(0,4):'–'}
-function view(){const v=(location.hash||'#vandaag').slice(1);const ok=['vandaag','schema','trends','hartslag','vergelijk','doelen'].includes(v)?v:'vandaag';
+function view(){const v=(location.hash||'#vandaag').slice(1);const ok=['vandaag','schema','trends','hartslag','vergelijk','mindset','doelen'].includes(v)?v:'vandaag';
  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok)||a.setAttribute('aria-current','page'));
  document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});return ok}
 let LASTM={};
 function render(){buildPlan();const M=match();LASTM=M;renderHeader();const v=view();
- if(v==='vandaag'){renderToday(M);renderFood()}if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='doelen')fillGoals()}
+ if(v==='vandaag'){renderToday(M);renderFood()}if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='mindset')renderMindset();if(v==='doelen')fillGoals()}
 
 /* events */
 addEventListener('hashchange',render);
@@ -801,12 +833,50 @@ async function sync(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').di
  finally{syncing=false;$('syncBtn').disabled=false}}
 $('syncBtn').addEventListener('click',()=>sync(true));
 
+/* ---------- mindset ---------- */
+const MS_DEF={fil:'Eerst mentaal en fysiek in topvorm, dan komt de rest vanzelf. Goed leven, gezond eten en regelmatig sporten zijn de basis. Zakelijk succes komt daarna, niet andersom.\n\nIk wil niet succesvol zijn en me ondertussen ongezond en somber voelen. Mijn leven is goed: mijn gezin, mijn opleiding, de paarden. Daar wil ik met een helder hoofd van genieten.',
+ pri:'Regelmaat boven perfectie.\nEen gemiste run is oké. De volgende telt.\nOverdag goed eten, dan blijft de avond rustig.\nPiekerhoofd? Naar buiten. Een rustig rondje telt ook.\nEerst mijn lijf en hoofd, dan de rest.\nNiet alles hoeft vandaag.',
+ ver:'Soms pieker ik en voel ik me somber, terwijl mijn leven eigenlijk goed is.\nNa een run is mijn hoofd rustiger.\nAls ik overdag te weinig eet, voel ik me slechter en eet ik \'s avonds vet.'};
+let MS={...MS_DEF},CI={},ciDay=today;
+const CIQ=[['m','Stemming',[[1,'Zwaar'],[2,'Matig'],[3,'Oké'],[4,'Goed'],[5,'Top']]],['s','Slaap',[[1,'Slecht'],[2,'Matig'],[3,'Goed']]],['e','Overdag gegeten',[[1,'Te weinig'],[2,'Redelijk'],[3,'Goed']]],['p','Piekeren',[[1,'Veel'],[2,'Beetje'],[3,'Nauwelijks']]]];
+function saveMS(){LS.set('ms',MS);clearTimeout(saveMS.t);saveMS.t=setTimeout(()=>{if(db)db.doc('app/mindset').set({...MS}).catch(()=>{})},600)}
+function saveCI(){LS.set('ci',CI);clearTimeout(saveCI.t);saveCI.t=setTimeout(()=>{if(db)db.doc('app/checkins').set({m:{...CI}}).then(()=>{$('ciSaved').textContent='Opgeslagen';setTimeout(()=>$('ciSaved').textContent='',1500)}).catch(()=>{});else{$('ciSaved').textContent='Opgeslagen op dit apparaat';setTimeout(()=>$('ciSaved').textContent='',1500)}},500)}
+function renderMindset(){
+ const pv=$('msFilView');pv.innerHTML=String(MS.fil||'').split(/\n\s*\n/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('');
+ $('msPri').innerHTML=String(MS.pri||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('');
+ [['fil','ms-fil'],['pri','ms-pri'],['ver','ms-ver']].forEach(([k,id])=>{const e=$(id);if(document.activeElement!==e)e.value=MS[k]||''});
+ renderCI();renderMsChart()}
+function renderCI(){const c=CI[ciDay]||{};$('ciTitle').textContent=ciDay===today?'Check-in vandaag':'Check-in '+DAG[(pd(ciDay).getDay()+6)%7]+' '+nlD(ciDay);$('ciNext').disabled=ciDay>=today;
+ $('ciForm').innerHTML=CIQ.map(([k,l,opts])=>`<div class="ciq"><span>${l}</span><div class="seg" role="group" aria-label="${l}">${opts.map(([v,t])=>`<button type="button" data-ci="${k}" data-v="${v}" aria-pressed="${c[k]===v}">${t}</button>`).join('')}</div></div>`).join('');
+ if(document.activeElement!==$('ciNote'))$('ciNote').value=c.n||''}
+function renderMsChart(){const days=[];for(let i=27;i>=0;i--)days.push(ymd(addD(pd(today),-i)));
+ const km={};runs.forEach(r=>{km[r.d]=(km[r.d]||0)+(+r.km||0)});const W=Math.max(320,Math.min(860,($('msChart').clientWidth||600))),H=190,L=58,R=8,T=10,B=26,bw=(W-L-R)/28;const mx=Math.max(10,...days.map(d=>km[d]||0));
+ const y=m=>T+(5-m)/4*(H-T-B-40),ky=k=>H-B-k/mx*36;let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Stemming per dag en gelopen kilometers, laatste 4 weken">`;
+ [1,3,5].forEach(m=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(m)}" y2="${y(m)}" stroke="#e3e6ee"/><text x="${L-6}" y="${y(m)+4}" text-anchor="end" font-size="11" fill="#5b6375">${['','Zwaar','','Oké','','Top'][m]}</text>`});
+ s+=`<text x="${L-6}" y="${H-B-4}" text-anchor="end" font-size="11" fill="#5b6375">km</text>`;
+ days.forEach((d,i)=>{const x=L+i*bw;if(km[d])s+=`<rect x="${(x+bw*.2).toFixed(1)}" y="${ky(km[d]).toFixed(1)}" width="${(bw*.6).toFixed(1)}" height="${(H-B-ky(km[d])).toFixed(1)}" fill="#f26b1d" opacity=".55"><title>${nlD(d)}: ${nlN(km[d].toFixed(1))} km</title></rect>`;
+  const c=CI[d];if(c&&c.m)s+=`<circle cx="${(x+bw/2).toFixed(1)}" cy="${y(c.m).toFixed(1)}" r="5" fill="var(--red)"><title>${nlD(d)}: ${CIQ[0][2][c.m-1][1]}${km[d]?', '+nlN(km[d].toFixed(1))+' km gelopen':''}</title></circle>`;
+  if((pd(d).getDay()+6)%7===0)s+=`<text x="${(x+bw/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="#5b6375">${nlD(d)}</text>`});
+ $('msChart').innerHTML=s+'</svg><p class="note">Blauwe stip = je stemming, oranje balk = gelopen km die dag.</p>';
+ const all=Object.keys(CI).filter(d=>CI[d].m);const ran=d=>!!km[d]||!!km[ymd(addD(pd(d),-1))];const av=a=>a.reduce((x,d)=>x+CI[d].m,0)/a.length;const out=[];
+ const a1=all.filter(ran),a0=all.filter(d=>!ran(d));if(a1.length>=3&&a0.length>=3)out.push(`Op dagen dat je liep (of de dag erna) was je stemming gemiddeld <b>${nlN(av(a1).toFixed(1))}</b>, op andere dagen <b>${nlN(av(a0).toFixed(1))}</b> (schaal 1–5).`);
+ const e3=all.filter(d=>CI[d].e===3),e1=all.filter(d=>CI[d].e&&CI[d].e<3);if(e3.length>=3&&e1.length>=3)out.push(`Overdag goed gegeten: stemming <b>${nlN(av(e3).toFixed(1))}</b>, anders <b>${nlN(av(e1).toFixed(1))}</b>.`);
+ const last=days.slice(-14).filter(d=>CI[d]&&CI[d].m);const low=last.filter(d=>CI[d].m<=2).length;
+ if(last.length>=5&&low/last.length>=.6)out.push(`<span class="cutbox" style="display:block">Je hebt de laatste twee weken vaak "zwaar" of "matig" aangetikt. Dat mag er zijn. Praat er eens over met iemand die je vertrouwt, of met je huisarts.</span>`);
+ if(!out.length)out.push(all.length?'Nog even doorgaan met inchecken. Na een paar weken zie je hier wat jou goed doet.':'Nog geen check-ins. Begin vandaag hierboven.');
+ $('msSum').innerHTML=out.map(x=>`<p>${x}</p>`).join('')}
+[['fil','ms-fil'],['pri','ms-pri'],['ver','ms-ver']].forEach(([k,id])=>$(id).addEventListener('input',e=>{MS[k]=e.target.value;saveMS();if(k!=='ver'){const a=document.activeElement;renderMindset();a&&a.focus()}}));
+$('ciForm').addEventListener('click',e=>{const b=e.target.closest('button[data-ci]');if(!b)return;const k=b.dataset.ci,v=+b.dataset.v;const c={...(CI[ciDay]||{})};c[k]=c[k]===v?undefined:v;if(c[k]===undefined)delete c[k];CI[ciDay]=c;saveCI();renderCI();renderMsChart();const nb=$('ciForm').querySelector(`button[data-ci="${k}"][data-v="${v}"]`);nb&&nb.focus()});
+$('ciNote').addEventListener('input',e=>{CI[ciDay]={...(CI[ciDay]||{}),n:e.target.value.slice(0,300)};saveCI()});
+$('ciPrev').addEventListener('click',()=>{ciDay=ymd(addD(pd(ciDay),-1));renderCI()});
+$('ciNext').addEventListener('click',()=>{if(ciDay<today){ciDay=ymd(addD(pd(ciDay),1));renderCI()}});
+
 /* boot */
-const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;const lf=LS.get('food');if(lf)Object.assign(FOOD,lf);
+const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;const lf=LS.get('food');if(lf)Object.assign(FOOD,lf);const lm=LS.get('ms');if(lm)MS={...MS_DEF,...lm};const lc=LS.get('ci');if(lc)CI=lc;
 mergeRuns();render();
 (async()=>{const C=window.claude;if(!C||!C.use){setSync('Gegevens uit je Strava-database t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>. Live sync werkt in claude.ai.');$('syncBtn').disabled=true;return}
  try{db=await C.use('db')}catch{db=null}
- if(db){const timer=setTimeout(()=>{},10000);try{const[g,o,rs,fs]=await Promise.all([db.doc('app/goals').get(),db.doc('app/overrides').get(),db.collection('runs').get(),db.collection('food').get()]);fs.docs.forEach(d=>{FOOD[d.id]={...d.data()}});clearTimeout(timer);
+ if(db){const timer=setTimeout(()=>{},10000);try{const[g,o,rs,fs,ms,ci]=await Promise.all([db.doc('app/goals').get(),db.doc('app/overrides').get(),db.collection('runs').get(),db.collection('food').get(),db.doc('app/mindset').get(),db.doc('app/checkins').get()]);if(ms.exists)MS={...MS_DEF,...ms.data()};if(ci.exists)CI={...(ci.data().m||{})};LS.set('ms',MS);LS.set('ci',CI);fs.docs.forEach(d=>{FOOD[d.id]={...d.data()}});clearTimeout(timer);
   if(g.exists){G={...DEF,...g.data()};delete G.cad}if(o.exists)OV={...(o.data().m||{})};rs.docs.forEach(d=>{const r=d.data();if(r&&r.id)synced[r.id]={...r}});LS.set('goals',G);LS.set('ov',OV);mergeRuns();render()}catch(e){clearTimeout(timer)}}
  let dict=null,smp=null;try{[dict,smp]=await Promise.all([C.use('dictation'),C.use('sample')])}catch{}
  if(dict){const b=$('fMic');b.hidden=false;let on=false,base='';
