@@ -174,6 +174,7 @@ button.pri{background:var(--red);border-color:var(--red)}
 #v-slaap .fhead,#v-mindset .fhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .nbnav{display:flex;gap:6px;align-items:center}.nbnav input{width:auto;min-height:44px}.nbnav button{min-width:44px;font-size:20px;padding:4px 10px}
 .nbph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.nbph div{display:grid;gap:1px}.nbph i{width:10px;height:10px;border-radius:2px}.nbph span{font-size:13px;color:var(--mut)}.nbph b{font:700 22px "Barlow Condensed"}.nbph small{font-size:12px;color:var(--mut)}
+.why{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.why h4{font:700 19px "Barlow Condensed";margin:8px 0 6px}.why ul,.why ol{margin:0 0 8px;padding-left:20px}.why li{margin:4px 0;line-height:1.45}.wb li::marker{color:var(--bad)}.wg li::marker{color:var(--ok)}.wb{list-style:"– "}.wg{list-style:"✓ "}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -1093,6 +1094,29 @@ function renderNight(){const el=$('nightCard');if(!el)return;let d=today;if(!SLE
  <div class="night"><div><b class="num">${hm(p.dur)}</b><span>geslapen</span></div>${sc!=null?`<div><b class="num" style="color:${col}">${sc}</b><span>slaapscore</span></div>`:''}</div>
  <div class="bar ph" role="img" aria-label="Diep ${hm(p.deep)}, licht ${hm(p.light)}, REM ${hm(p.rem)}, wakker ${hm(p.awake)}">${['deep','light','rem','awake'].map(k=>`<i style="width:${(p[k]/t*100).toFixed(1)}%;background:${PHC[k]}"></i>`).join('')}</div>
  <div class="legend">${['deep','light','rem','awake'].map(k=>`<span><i style="background:${PHC[k]}"></i>${PHN[k]} ${hm(p[k])}</span>`).join('')}</div>`}
+function sleepWhy(d){const n=SLEEP[d];if(!n)return'';const p=phOf(n),h=WH.her[d]||{},dur=p.dur||1;const bad=[],good=[],tips=[];
+ const pc=k=>p[k]/dur*100;const prev=ymd(addD(pd(d),-1));
+ const ks=Object.keys(SLEEP).filter(x=>x<d&&x>=ymd(addD(pd(d),-28))&&SLEEP[x].dur);const avgDur=ks.length?ks.reduce((a,x)=>a+phOf(SLEEP[x]).dur,0)/ks.length:null;
+ const hrs=dur/3600;
+ if(hrs<7){bad.push(`Te kort geslapen: ${hm(dur)}, terwijl 7 tot 9 uur het doel is.${avgDur?' Je gemiddelde de 4 weken ervoor was '+hm(avgDur)+'.':''}`);tips.push('Ga een half uur eerder naar bed. Zet een vaste bedtijd-wekker en kijk het laatste half uur niet meer op je telefoon.')}
+ else good.push(`Lang genoeg geslapen (${hm(dur)}).`);
+ if(pc('deep')<16){bad.push(`Weinig diepe slaap: ${Math.round(pc('deep'))}% (Garmin vindt 16 tot 33% goed). Diepe slaap is je fysieke herstel.`);tips.push('Diepe slaap krijg je vooral in het eerste deel van de nacht: eet niet zwaar en drink geen alcohol in de 3 uur voor bed, en houd de slaapkamer koel (ongeveer 17 tot 18 graden).')}
+ else good.push(`Genoeg diepe slaap (${Math.round(pc('deep'))}%).`);
+ if(pc('rem')<21){bad.push(`Weinig REM-slaap: ${Math.round(pc('rem'))}% (goed is 21 tot 31%). REM is belangrijk voor je hoofd en stemming.`);tips.push('REM zit vooral aan het eind van de nacht. Te vroeg wakker of een te korte nacht kost dus vooral REM: houd ook in het weekend dezelfde opstaptijd aan.')}
+ else good.push(`Genoeg REM-slaap (${Math.round(pc('rem'))}%).`);
+ if(pc('light')>64)bad.push(`Veel lichte slaap: ${Math.round(pc('light'))}% (goed is 30 tot 64%).`);
+ const aw=p.awake/60;if(aw>=40||(h.wakker_n!=null&&h.wakker_n>=4)){bad.push(`Onrustig: ${Math.round(aw)} minuten wakker${h.wakker_n!=null?', '+h.wakker_n+' keer wakker geworden':''}.`);tips.push('Veel wakker worden komt vaak door laat drinken, cafeïne na de middag of een te warme kamer. Laatste koffie voor 14:00 en niet te veel drinken in het laatste uur.')}
+ else if(aw<20)good.push('Weinig wakker gelegen.');
+ if(h.slaapstress!=null&&+h.slaapstress>20){bad.push(`Je lichaam was 's nachts gespannen (stress in de slaap ${nlN((+h.slaapstress).toFixed(0))}, onder 15 is rustig).`);tips.push('Bouw 20 minuten afschakelen in voor bed: geen werk of schermen, even rustig ademen (4 tellen in, 6 tellen uit) of iets lezen.')}
+ const ci=CI[prev]||{};if(ci.p===1){bad.push('Je tikte die dag "veel piekeren" aan.');tips.push('Schrijf voor het slapen in 2 minuten op wat in je hoofd zit en wat je morgen als eerste doet. Dan hoeft je hoofd het niet vast te houden.')}
+ const r=runs.filter(x=>x.d===prev&&x.t&&+x.t.slice(0,2)>=19);if(r.length){bad.push(`Je liep 's avonds laat (${esc(r[0].t)}). Een late of zware run kan je hartslag en temperatuur nog uren hoog houden.`);tips.push('Plan zware trainingen liever voor 19:00, of loop de avond rustig uit en neem een lauwe douche.')}
+ if(h.hrv!=null){const hv=Object.keys(WH.her).filter(x=>x<d&&x>=ymd(addD(pd(d),-28))&&WH.her[x].hrv!=null).map(x=>+WH.her[x].hrv);if(hv.length>=7){const m=hv.reduce((a,b)=>a+b,0)/hv.length;if(h.hrv<m*.88)bad.push(`Je HRV was lager dan normaal (${Math.round(h.hrv)} ms tegen gemiddeld ${Math.round(m)}): je lijf was nog aan het herstellen.`);else if(h.hrv>m*1.05)good.push(`HRV boven je normaal (${Math.round(h.hrv)} ms).`)}}
+ const sc=n.sc;const band=sc==null?'':sc>=90?'uitstekend':sc>=80?'goed':sc>=60?'redelijk':'matig';
+ return `<div class="why"><h4>Waarom ${sc!=null?'score '+sc+' ('+band+')':'deze nacht zo was'}</h4>
+ ${bad.length?`<ul class="wb">${bad.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>Niets wat duidelijk punten kostte.</p>'}
+ ${good.length?`<ul class="wg">${good.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+ ${tips.length?`<h4>Zo kun je het verbeteren</h4><ol class="wt">${[...new Set(tips)].slice(0,3).map(x=>`<li>${x}</li>`).join('')}</ol>`:'<p><b>Ga zo door.</b> Vaste bed- en opstaptijden houden het zo.</p>'}
+ <p class="note" style="margin:6px 0 0">Garmin laat zijn precieze berekening niet zien. Dit is onze uitleg op basis van Garmins richtwaarden en jouw eigen gemiddelden.</p></div>`}
 let nbDay=null;
 function renderNightBrowser(){const el=$('nbBody');if(!el)return;const ks=Object.keys(SLEEP).filter(d=>SLEEP[d]&&SLEEP[d].dur).sort();
  if(!ks.length){el.innerHTML='<p class="note">Nog geen slaapgegevens.</p>';return}
@@ -1106,7 +1130,7 @@ function renderNightBrowser(){const el=$('nbBody');if(!el)return;const ks=Object
  <div class="bar ph" role="img" aria-label="Diep ${hm(p.deep)}, licht ${hm(p.light)}, REM ${hm(p.rem)}, wakker ${hm(p.awake)}">${['deep','light','rem','awake'].map(k=>`<i style="width:${(p[k]/t*100).toFixed(1)}%;background:${PHC[k]}"></i>`).join('')}</div>
  <div class="nbph">${['deep','light','rem','awake'].map(k=>`<div><i style="background:${PHC[k]}"></i><span>${PHN[k]}</span><b>${hm(p[k])}</b><small>${k==='awake'?'':Math.round(p[k]/(p.dur||1)*100)+'%'}</small></div>`).join('')}</div>
  ${extra.length?`<div class="bmk" style="margin-top:12px">${extra.map(([l,v])=>`<div><b class="num" style="font-size:24px">${esc(String(v))}</b><span>${l}</span></div>`).join('')}</div>`:''}
- <p class="note" style="margin:10px 0 0">${ran.length?'Je liep die dag ervoor: '+ran.map(r=>esc(r.n)+' ('+kmf(r.km)+' km)').join(', ')+'.':'Geen run de dag ervoor.'} ${i+1} van ${ks.length} nachten.</p>`}
+ <p class="note" style="margin:10px 0 0">${ran.length?'Je liep die dag ervoor: '+ran.map(r=>esc(r.n)+' ('+kmf(r.km)+' km)').join(', ')+'.':'Geen run de dag ervoor.'} ${i+1} van ${ks.length} nachten.</p>${sleepWhy(nbDay)}`}
 function renderPhases(){const el=$('slPh');if(!el)return;const keys=Object.keys(SLEEP).filter(d=>SLEEP[d]&&SLEEP[d].dur).sort();
  if(!keys.length){el.innerHTML='<p class="note">Nog geen slaapgegevens.</p>';$('slPhDet').innerHTML='';return}
  const from=slRng?ymd(addD(pd(today),-slRng+1)):keys[0];const ks=keys.filter(d=>d>=from);
