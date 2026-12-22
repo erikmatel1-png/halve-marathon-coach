@@ -172,6 +172,8 @@ button.pri{background:var(--red);border-color:var(--red)}
 .bmchips{margin:12px 0 8px}.bmchips button{min-height:38px;padding:6px 12px;font-size:14px}
 .bmk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px 16px;margin-top:8px}.bmk .num{font-size:30px;display:block}.bmk span{font-size:13px;color:var(--mut)}
 #v-slaap .fhead,#v-mindset .fhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.nbnav{display:flex;gap:6px;align-items:center}.nbnav input{width:auto;min-height:44px}.nbnav button{min-width:44px;font-size:20px;padding:4px 10px}
+.nbph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.nbph div{display:grid;gap:1px}.nbph i{width:10px;height:10px;border-radius:2px}.nbph span{font-size:13px;color:var(--mut)}.nbph b{font:700 22px "Barlow Condensed"}.nbph small{font-size:12px;color:var(--mut)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -330,6 +332,10 @@ button.pri{background:var(--red);border-color:var(--red)}
  <section class="view" id="v-slaap">
   <h2>Slaap en herstel</h2>
   <p class="note">Uit je Garmin. Tik op een balk of in een grafiek voor de cijfers van die dag.</p>
+  <div class="card">
+   <div class="fhead"><h3 style="margin:0">Nacht bekijken</h3><span class="nbnav"><button type="button" id="nbPrev" aria-label="Vorige nacht">‹</button><input type="date" id="nbDate" aria-label="Kies een nacht (wakker-datum)"><button type="button" id="nbNext" aria-label="Volgende nacht">›</button></span></div>
+   <div id="nbBody"></div>
+  </div>
   <div class="card">
    <h3 style="margin-top:0">Uren en score per nacht</h3>
    <div id="slChart"></div>
@@ -1087,6 +1093,20 @@ function renderNight(){const el=$('nightCard');if(!el)return;let d=today;if(!SLE
  <div class="night"><div><b class="num">${hm(p.dur)}</b><span>geslapen</span></div>${sc!=null?`<div><b class="num" style="color:${col}">${sc}</b><span>slaapscore</span></div>`:''}</div>
  <div class="bar ph" role="img" aria-label="Diep ${hm(p.deep)}, licht ${hm(p.light)}, REM ${hm(p.rem)}, wakker ${hm(p.awake)}">${['deep','light','rem','awake'].map(k=>`<i style="width:${(p[k]/t*100).toFixed(1)}%;background:${PHC[k]}"></i>`).join('')}</div>
  <div class="legend">${['deep','light','rem','awake'].map(k=>`<span><i style="background:${PHC[k]}"></i>${PHN[k]} ${hm(p[k])}</span>`).join('')}</div>`}
+let nbDay=null;
+function renderNightBrowser(){const el=$('nbBody');if(!el)return;const ks=Object.keys(SLEEP).filter(d=>SLEEP[d]&&SLEEP[d].dur).sort();
+ if(!ks.length){el.innerHTML='<p class="note">Nog geen slaapgegevens.</p>';return}
+ if(!nbDay||!SLEEP[nbDay])nbDay=ks.at(-1);const i=ks.indexOf(nbDay);const n=SLEEP[nbDay],p=phOf(n),h=WH.her[nbDay]||{};
+ $('nbDate').value=nbDay;$('nbDate').min=ks[0];$('nbDate').max=ks.at(-1);$('nbPrev').disabled=i<=0;$('nbNext').disabled=i>=ks.length-1;
+ const t=p.deep+p.light+p.rem+p.awake||1,sc=n.sc;const col=sc==null?'var(--mut)':sc>=80?'var(--ok)':sc>=60?'var(--z3)':'var(--bad)';
+ const prev=ymd(addD(pd(nbDay),-1));const ran=runs.filter(r=>r.d===prev);
+ const extra=[['HRV',h.hrv!=null?Math.round(h.hrv)+' ms':null],['Hartslag in de nacht',h.hr_nacht!=null?Math.round(h.hr_nacht)+' bpm':null],['Ademhaling',h.adem!=null?nlN((+h.adem).toFixed(1))+' /min':null],['Keer wakker',h.wakker_n!=null?h.wakker_n:null],['Stress in de slaap',h.slaapstress!=null?nlN((+h.slaapstress).toFixed(1)):null]].filter(x=>x[1]!=null);
+ el.innerHTML=`<p style="margin:10px 0 4px;font-weight:600">Nacht van ${DAG[(pd(prev).getDay()+6)%7]} ${nlD(prev)} op ${DAG[(pd(nbDay).getDay()+6)%7]} ${nlD(nbDay)} ${nbDay.slice(0,4)}</p>
+ <div class="night"><div><b class="num">${hm(p.dur)}</b><span>geslapen</span></div>${sc!=null?`<div><b class="num" style="color:${col}">${sc}</b><span>slaapscore</span></div>`:''}</div>
+ <div class="bar ph" role="img" aria-label="Diep ${hm(p.deep)}, licht ${hm(p.light)}, REM ${hm(p.rem)}, wakker ${hm(p.awake)}">${['deep','light','rem','awake'].map(k=>`<i style="width:${(p[k]/t*100).toFixed(1)}%;background:${PHC[k]}"></i>`).join('')}</div>
+ <div class="nbph">${['deep','light','rem','awake'].map(k=>`<div><i style="background:${PHC[k]}"></i><span>${PHN[k]}</span><b>${hm(p[k])}</b><small>${k==='awake'?'':Math.round(p[k]/(p.dur||1)*100)+'%'}</small></div>`).join('')}</div>
+ ${extra.length?`<div class="bmk" style="margin-top:12px">${extra.map(([l,v])=>`<div><b class="num" style="font-size:24px">${esc(String(v))}</b><span>${l}</span></div>`).join('')}</div>`:''}
+ <p class="note" style="margin:10px 0 0">${ran.length?'Je liep die dag ervoor: '+ran.map(r=>esc(r.n)+' ('+kmf(r.km)+' km)').join(', ')+'.':'Geen run de dag ervoor.'} ${i+1} van ${ks.length} nachten.</p>`}
 function renderPhases(){const el=$('slPh');if(!el)return;const keys=Object.keys(SLEEP).filter(d=>SLEEP[d]&&SLEEP[d].dur).sort();
  if(!keys.length){el.innerHTML='<p class="note">Nog geen slaapgegevens.</p>';$('slPhDet').innerHTML='';return}
  const from=slRng?ymd(addD(pd(today),-slRng+1)):keys[0];const ks=keys.filter(d=>d>=from);
@@ -1143,7 +1163,7 @@ function renderBody(){const el=$('bmChart');if(!el)return;const M=BM.find(m=>m[0
  $('bmSum').innerHTML=`<div class="bmk"><div><b class="num">${fmt(last.v)()}</b><span>${M[2]?esc(M[2])+' · ':''}laatste (${nlD(last.d)})</span></div><div><b class="num">${fmt(av(l7))()}</b><span>gem. laatste 7 dagen</span></div><div><b class="num">${fmt(av(S))()}</b><span>gem. deze periode</span></div>${ch!=null&&Math.abs(ch)>=.05?`<div><b class="num" style="color:var(--${good?'ok':'bad'})">${ch>0?'+':'−'}${fmt(Math.abs(ch))()}</b><span>t.o.v. begin periode</span></div>`:''}</div>
  ${sel?`<p class="cutbox" style="margin:10px 0 0">${DAG[(pd(sel.d).getDay()+6)%7]} ${nlD(sel.d)} ${sel.d.slice(0,4)}: <b>${fmt(sel.v)()} ${esc(M[2])}</b>${sel.band?` · jouw normaal ${Math.round(sel.band[0])}–${Math.round(sel.band[1])}`:''}${(()=>{const r=runs.filter(x=>x.d===sel.d);return r.length?' · gelopen: '+r.map(x=>kmf(x.km)+' km').join(', '):''})()}</p>`:''}
  <p class="note">${esc(M[5])} Grijze stip = dag, blauwe lijn = gemiddelde van 7 dagen${bd.length>1?', groene band = jouw normale bereik volgens Garmin (dat bereik rekent Garmin uit je eigen nachten van de weken ervoor, en het verschuift mee)':''}. Tik in de grafiek op een dag.${(()=>{const n=Math.round((pd(S.at(-1).d)-pd(S[0].d))/864e5)+1;return M[3]==='her'&&S.length<n*.8?` Gemeten op ${S.length} van de ${n} dagen in deze periode; dagen zonder meting staan ook in Garmins eigen export niet, en daar is de lijn onderbroken.`:''})()}</p>`}
-function renderSleepChart(days,km){renderPhases();const el=$('slChart');const has=days.filter(d=>SLEEP[d]);if(!has.length){el.innerHTML=`<p class="note">${esc(sleepMsg||(mcp?'Slaap wordt uit Garmin gehaald…':'Slaap uit Garmin is beschikbaar als de app in claude.ai open staat met je Garmin gekoppeld.'))}</p>`;return}
+function renderSleepChart(days,km){renderPhases();renderNightBrowser();const el=$('slChart');const has=days.filter(d=>SLEEP[d]);if(!has.length){el.innerHTML=`<p class="note">${esc(sleepMsg||(mcp?'Slaap wordt uit Garmin gehaald…':'Slaap uit Garmin is beschikbaar als de app in claude.ai open staat met je Garmin gekoppeld.'))}</p>`;return}
  const W=Math.max(320,Math.min(860,(el.clientWidth||600))),H=170,L=34,R=8,T=8,B=26,bw=(W-L-R)/28,mxh=10;const y=h=>T+(mxh-h)/mxh*(H-T-B);
  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Uren slaap per nacht uit Garmin, laatste 4 weken"><rect x="${L}" y="${y(9)}" width="${W-L-R}" height="${y(7)-y(9)}" fill="#2e9e5b" opacity=".08"/>`;
  [0,4,7,9].forEach(h=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(h)}" y2="${y(h)}" stroke="#e3e6ee"/><text x="${L-5}" y="${y(h)+4}" text-anchor="end" font-size="11" fill="#5b6375">${h}u</text>`});
@@ -1161,10 +1181,13 @@ $('ciPrev').addEventListener('click',()=>{ciDay=ymd(addD(pd(ciDay),-1));renderCI
 $('ciNext').addEventListener('click',()=>{if(ciDay<today){ciDay=ymd(addD(pd(ciDay),1));renderCI()}});
 
 $('slRng').addEventListener('change',e=>{slRng=+e.target.value;slSel=null;renderPhases()});
-$('slPh').addEventListener('click',e=>{const r=e.target.closest('[data-ph]');if(!r)return;const it=$('slPh')._items[+r.dataset.ph];slSel=it.key;renderPhases()});
+$('slPh').addEventListener('click',e=>{const r=e.target.closest('[data-ph]');if(!r)return;const it=$('slPh')._items[+r.dataset.ph];slSel=it.key;if(it.n===1){nbDay=it.key;renderNightBrowser()}renderPhases()});
 $('bmChips').addEventListener('click',e=>{const b=e.target.closest('[data-bm]');if(!b)return;bmK=b.dataset.bm;bmSel=null;renderBody();const nb=$('bmChips').querySelector(`[data-bm="${bmK}"]`);nb&&nb.focus()});
 $('bmRng').addEventListener('change',e=>{bmR=+e.target.value;bmSel=null;renderBody()});
 $('bmChart').addEventListener('click',e=>{const el=$('bmChart');if(!el._S)return;const sv=el.querySelector('svg');const r=sv.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*el._W;let best=null,bd=1e9;el._S.forEach(p=>{const dd=Math.abs(el._X(p.d)-x);if(dd<bd){bd=dd;best=p}});if(best){bmSel=best.d;renderBody()}});
+$('nbPrev').addEventListener('click',()=>{const ks=Object.keys(SLEEP).filter(d=>SLEEP[d]&&SLEEP[d].dur).sort();const i=ks.indexOf(nbDay);if(i>0){nbDay=ks[i-1];renderNightBrowser()}});
+$('nbNext').addEventListener('click',()=>{const ks=Object.keys(SLEEP).filter(d=>SLEEP[d]&&SLEEP[d].dur).sort();const i=ks.indexOf(nbDay);if(i<ks.length-1){nbDay=ks[i+1];renderNightBrowser()}});
+$('nbDate').addEventListener('change',e=>{const v=e.target.value;const ks=Object.keys(SLEEP).filter(d=>SLEEP[d]&&SLEEP[d].dur).sort();if(!v||!ks.length)return;nbDay=ks.reduce((a,b)=>Math.abs(pd(b)-pd(v))<Math.abs(pd(a)-pd(v))?b:a);renderNightBrowser()});
 /* boot */
 const lg=LS.get('goals');if(lg){G={...DEF,...lg};delete G.cad}const lo=LS.get('ov');if(lo)OV=lo;const lr=LS.get('runs');if(lr)synced=lr;const lf=LS.get('food');if(lf)Object.assign(FOOD,lf);const lm=LS.get('ms');if(lm)MS={...MS_DEF,...lm};const lc=LS.get('ci');if(lc)CI=lc;const lsl=LS.get('sleep');if(lsl)SLEEP=lsl;
 mergeRuns();render();
