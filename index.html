@@ -1043,7 +1043,7 @@ async function loadSleep(){if(!mcp)return;sleepMsg='';let done=false;const to=se
  if(['mindset','slaap'].includes(view()))renderMindset();if(view()==='vandaag')renderNight()}
 function ciS(d){const c=CI[d]||{};return c.s!=null?c.s:sleepLvl(SLEEP[d])}
 /* ---------- mindset ---------- */
-const MS_DEF={fil:'Eerst mentaal en fysiek in topvorm, dan komt de rest vanzelf. Goed leven, gezond eten en regelmatig sporten zijn de basis. Zakelijk succes komt daarna, niet andersom.\n\nIk wil niet succesvol zijn en me ondertussen ongezond en somber voelen. Mijn leven is goed: mijn gezin, mijn opleiding, de paarden. Daar wil ik met een helder hoofd van genieten.',
+const MS_DEF={fil:'Eerst mentaal en fysiek in topvorm, dan komt de rest vanzelf. Goed leven, gezond eten en regelmatig sporten zijn de basis. Zakelijk succes komt daarna, niet andersom.\n\nIk wil niet succesvol zijn en me ondertussen ongezond en somber voelen. Mijn leven is goed: mijn gezin, mijn opleiding. Daar wil ik met een helder hoofd van genieten.',
  pri:'Regelmaat boven perfectie.\nEen gemiste run is oké. De volgende telt.\nOverdag goed eten, dan blijft de avond rustig.\nPiekerhoofd? Naar buiten. Een rustig rondje telt ook.\nEerst mijn lijf en hoofd, dan de rest.\nNiet alles hoeft vandaag.',
  ver:'Soms pieker ik en voel ik me somber, terwijl mijn leven eigenlijk goed is.\nNa een run is mijn hoofd rustiger.\nAls ik overdag te weinig eet, voel ik me slechter en eet ik \'s avonds vet.'};
 let MS={...MS_DEF},CI={},ciDay=today;
