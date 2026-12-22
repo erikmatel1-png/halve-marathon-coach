@@ -175,6 +175,8 @@ button.pri{background:var(--red);border-color:var(--red)}
 .nbnav{display:flex;gap:6px;align-items:center}.nbnav input{width:auto;min-height:44px}.nbnav button{min-width:44px;font-size:20px;padding:4px 10px}
 .nbph{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}.nbph div{display:grid;gap:1px}.nbph i{width:10px;height:10px;border-radius:2px}.nbph span{font-size:13px;color:var(--mut)}.nbph b{font:700 22px "Barlow Condensed"}.nbph small{font-size:12px;color:var(--mut)}
 .why{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.why h4{font:700 19px "Barlow Condensed";margin:8px 0 6px}.why ul,.why ol{margin:0 0 8px;padding-left:20px}.why li{margin:4px 0;line-height:1.45}.wb li::marker{color:var(--bad)}.wg li::marker{color:var(--ok)}.wb{list-style:"– "}.wg{list-style:"✓ "}
+.good{margin:0 0 16px;padding:18px 20px;border-radius:10px;background:linear-gradient(135deg,var(--red),light-dark(#3a6af0,#1c3fae));color:#fff}.good .gq{font-size:18px;line-height:1.5;margin:0 0 8px;font-weight:500}.good .gp{margin:0 0 6px;font-size:15px;opacity:.95}.good .more{color:#fff;opacity:.85}.good:empty{display:none}
+.yoy{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:8px 14px;margin:12px 0 10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25)}.yoy .yh{grid-column:1/-1;font-size:13px;opacity:.85}.yoy div{display:grid}.yoy span{font-size:13px;opacity:.85}.yoy b{font:700 24px "Barlow Condensed"}.yoy small{font-size:12.5px;opacity:.85}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -207,6 +209,7 @@ button.pri{background:var(--red);border-color:var(--red)}
 <main class="wrap">
  <div class="subnav scroll" id="subnav" role="tablist" aria-label="Analyse"><a href="#trends">Trends</a><a href="#hartslag">Hartslag</a><a href="#vergelijk">Vergelijken</a><a href="#rapport">Rapport</a></div>
  <section class="view" id="v-vandaag">
+  <div class="good" id="goodCard"></div>
   <div class="grid g2">
    <div class="card"><h2 id="weekTitle">Deze week</h2><div id="weekSess"></div></div>
    <div class="stackc"><div class="card" id="nightCard"></div><div class="card"><div class="rowb"><h2 style="margin:0">Kilometers</h2><a href="#trends" class="more">Meer in Analyse</a></div><div id="kmCard"></div><div class="kpis" id="todayKpis" style="margin:14px 0 0"></div></div></div>
@@ -902,7 +905,7 @@ function renderRapport(M){if(!repMon)repMon=monday(today);const mon=repMon,W=wee
 
 let LASTM={};
 function render(){buildPlan();const M=match();LASTM=M;renderHeader();const v=view();
- if(v==='vandaag'){renderToday(M);renderHerstel();renderNight();renderKm();renderFood()}if(v==='slaap'){renderMindset();renderBody()}if(v==='rapport')renderRapport(M);if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='mindset')renderMindset();if(v==='doelen')fillGoals()}
+ if(v==='vandaag'){renderToday(M);renderGood();renderHerstel();renderNight();renderKm();renderFood()}if(v==='slaap'){renderMindset();renderBody()}if(v==='rapport')renderRapport(M);if(v==='schema')renderSchema(M);if(v==='trends')renderTrends();if(v==='hartslag'){renderDots();renderHR();renderHrTypes();renderHrCmp()}if(v==='vergelijk'){renderCompare();fillRunSelects();renderRunCmp()}if(v==='mindset')renderMindset();if(v==='doelen')fillGoals()}
 
 /* events */
 addEventListener('hashchange',render);
@@ -1043,8 +1046,8 @@ async function loadSleep(){if(!mcp)return;sleepMsg='';let done=false;const to=se
  if(['mindset','slaap'].includes(view()))renderMindset();if(view()==='vandaag')renderNight()}
 function ciS(d){const c=CI[d]||{};return c.s!=null?c.s:sleepLvl(SLEEP[d])}
 /* ---------- mindset ---------- */
-const MS_DEF={fil:'Eerst mentaal en fysiek in topvorm, dan komt de rest vanzelf. Goed leven, gezond eten en regelmatig sporten zijn de basis. Zakelijk succes komt daarna, niet andersom.\n\nIk wil niet succesvol zijn en me ondertussen ongezond en somber voelen. Mijn leven is goed: mijn gezin, mijn opleiding. Daar wil ik met een helder hoofd van genieten.',
- pri:'Regelmaat boven perfectie.\nEen gemiste run is oké. De volgende telt.\nOverdag goed eten, dan blijft de avond rustig.\nPiekerhoofd? Naar buiten. Een rustig rondje telt ook.\nEerst mijn lijf en hoofd, dan de rest.\nNiet alles hoeft vandaag.',
+const MS_DEF={fil:'Eerst mentaal en fysiek in topvorm, dan komt de rest vanzelf. Goed leven, gezond eten en regelmatig sporten zijn de basis. Zakelijk succes komt daarna, niet andersom.\n\nIk wil niet succesvol zijn en me ondertussen ongezond en somber voelen. Mijn leven is goed: een mooi gezin met gezonde kinderen, een mooi huis, geld op de bank, een goede opleiding, levenservaring en nu mooie interimklussen. Wat wil je nog meer? Daar wil ik met een helder hoofd van genieten.',
+ pri:'Regelmaat boven perfectie.\nEen gemiste run is oké. De volgende telt.\nOverdag goed eten, dan blijft de avond rustig.\nPiekerhoofd? Naar buiten. Een rustig rondje telt ook.\nEerst mijn lijf en hoofd, dan de rest.\nNiet alles hoeft vandaag.\nIk vergelijk mezelf met mij van vorig jaar, niet met anderen.',
  ver:'Soms pieker ik en voel ik me somber, terwijl mijn leven eigenlijk goed is.\nNa een run is mijn hoofd rustiger.\nAls ik overdag te weinig eet, voel ik me slechter en eet ik \'s avonds vet.'};
 let MS={...MS_DEF},CI={},ciDay=today;
 const CIQ=[['m','Stemming',[[1,'Zwaar'],[2,'Matig'],[3,'Oké'],[4,'Goed'],[5,'Top']]],['s','Slaap',[[1,'Slecht'],[2,'Matig'],[3,'Goed']]],['e','Overdag gegeten',[[1,'Te weinig'],[2,'Redelijk'],[3,'Goed']]],['p','Piekeren',[[1,'Veel'],[2,'Beetje'],[3,'Nauwelijks']]]];
@@ -1087,6 +1090,16 @@ function renderKm(){const el=$('kmCard');if(!el)return;const mon=monday(today);c
  ${cur.plan?`<div class="bar" style="height:14px;margin:8px 0 4px"><i style="width:${pct.toFixed(1)}%;background:var(--acc)"></i></div><p class="note" style="margin:0 0 12px">${cur.done>=cur.plan?'Weekdoel gehaald.':'Nog '+kmf(cur.plan-cur.done)+' km te gaan.'}</p>`:''}
  <div class="kmw">${rows.map(r=>`<div class="kmr${r.i===0?' cur':''}${r.i>0?' fut':''}"><span>${r.i===0?'Deze week':r.i>0?'Volgende week':'Week van '+nlD(r.m)}</span><div class="kmt"><i class="pl" style="width:${((r.plan||0)/mx*100).toFixed(1)}%"></i><i class="dn" style="width:${(r.done/mx*100).toFixed(1)}%"></i></div><b>${r.i>0?'':kmf(r.done)}${r.plan?'<small> / '+kmf(r.plan)+'</small>':''}</b></div>`).join('')}</div>
  <p class="note" style="margin:6px 0 0">Oranje = gelopen, lichte balk = gepland in je schema.</p>`}
+function yoyHTML(){const a=ymd(addD(pd(today),-27)),ly=d=>ymd(addD(pd(d),-364));const inR=(d,f,t)=>d>=f&&d<=t;
+ const km=(f,t)=>runs.filter(r=>inR(r.d,f,t)).reduce((x,r)=>x+r.km,0);const avg=(T,k,f,t,fn)=>{const v=Object.keys(T).filter(d=>inR(d,f,t)&&T[d]&&T[d][k]!=null).map(d=>+T[d][k]);return v.length>=7?v.reduce((x,y)=>x+y,0)/v.length:null};
+ const out=[];const k1=km(a,today),k0=km(ly(a),ly(today));out.push(['Km in 4 weken',kmf(k1),kmf(k0),k1>=k0]);
+ const s1=avg(WH.her,'slaap_s',a,today),s0=avg(WH.her,'slaap_s',ly(a),ly(today));if(s1&&s0)out.push(['Slaap per nacht',hm(s1),hm(s0),s1>=s0]);
+ const r1=avg(WH.her,'rhr',a,today),r0=avg(WH.her,'rhr',ly(a),ly(today));if(r1&&r0)out.push(['Rusthartslag',Math.round(r1)+' bpm',Math.round(r0)+' bpm',r1<=r0]);
+ const h1=avg(WH.her,'hrv',a,today),h0=avg(WH.her,'hrv',ly(a),ly(today));if(h1&&h0)out.push(['HRV',Math.round(h1)+' ms',Math.round(h0)+' ms',h1>=h0]);
+ return `<div class="yoy"><span class="yh">Jij nu tegen jij vorig jaar (zelfde 4 weken)</span>${out.map(([l,n,o,g])=>`<div><span>${l}</span><b>${esc(n)}</b><small>was ${esc(o)}${g?' ↑':''}</small></div>`).join('')}</div>`}
+function renderGood(){const el=$('goodCard');if(!el)return;const f=String(MS.fil||'');const m=f.match(/Mijn leven is goed[^]*?(?:genieten\.|$)/);const txt=(m?m[0]:f.split(/\n\s*\n/).pop()||'').trim();
+ const pri=String(MS.pri||'').split('\n').map(x=>x.trim()).filter(Boolean);const di=Math.floor(pd(today)/864e5);const pr=pri.length?pri[di%pri.length]:'';
+ el.innerHTML=txt?`<p class="gq">${esc(txt)}</p>${pr?`<p class="gp">Vandaag: <b>${esc(pr)}</b></p>`:''}${yoyHTML()}<a href="#mindset" class="more">Mijn filosofie</a>`:''}
 function renderNight(){const el=$('nightCard');if(!el)return;let d=today;if(!SLEEP[d])d=ymd(addD(pd(today),-1));const n=SLEEP[d];
  if(!n){el.innerHTML=`<h2>Afgelopen nacht</h2><p class="note">${esc(sleepMsg||(mcp?'Slaap wordt uit Garmin gehaald…':'Slaap verschijnt hier als je Garmin gekoppeld is.'))}</p>`;return}
  const p=phOf(n),t=p.deep+p.light+p.rem+p.awake||1;const sc=n.sc;const col=sc==null?'var(--mut)':sc>=80?'var(--ok)':sc>=60?'var(--z3)':'var(--bad)';
