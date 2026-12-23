@@ -51,7 +51,7 @@ section.view{display:none}section.view.on{display:block}
 .day{font-family:"Barlow Condensed";font-weight:700;font-size:20px;line-height:1.1}
 .day small{display:block;font:500 13px Barlow;color:var(--mut)}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:5px;color:#fff;margin-right:6px}
-.t-rustig{background:#3d8fd6}.t-duur{background:#2a6aa8}.t-interval{background:#b3261e}.t-tempo{background:#e2672c}.t-racetempo{background:#f26b1d}.t-test{background:#6b2fb3}.t-race{background:#17181b}
+.t-rustig{background:#3d8fd6}.t-duur{background:#2a6aa8}.t-interval{background:#b3261e}.t-tempo{background:#e2672c}.t-racetempo{background:#f26b1d}.t-test{background:#6b2fb3}.t-race{background:#17181b}.t-versnel{background:#0f8a7e}
 .st{font-size:13px;font-weight:700;padding:3px 8px;border-radius:5px;white-space:nowrap}
 .st.done{background:light-dark(#e3f3d8,#1f3315);color:var(--ok)}.st.miss{background:light-dark(#fbe3e0,#3a1a17);color:var(--bad)}.st.plan{background:var(--line);color:var(--mut)}.st.today{background:var(--red);color:#fff}
 .act{font-size:14px;color:var(--mut);margin-top:4px}
@@ -437,7 +437,7 @@ let G={...DEF};
 const ZS={hr:[122,151,166,181]};
 function zones(){const m=+G.max;if(m>150)return[Math.round(m*.6),Math.round(m*.77),Math.round(m*.85),Math.round(m*.92)];return ZS.hr}
 const isEasyType=t=>t==='rustig'||t==='duur';
-function cadFor(r,s){s=s||(r&&sessForRun(r.id));const easy=s?isEasyType(s.type):(r?r.s/r.km>=330:true);const d=s?s.date:r?r.d:today;if(!easy)return +G.cadF||172;return d>=ymd(addD(pd(PLAN_START),21))?(+G.cadE2||168):(+G.cadE||166)}
+function cadFor(r,s){s=s||(r&&sessForRun(r.id));if(s&&s.type==='versnel')return 175;const easy=s?isEasyType(s.type):(r?r.s/r.km>=330:true);const d=s?s.date:r?r.d:today;if(!easy)return +G.cadF||172;return d>=ymd(addD(pd(PLAN_START),21))?(+G.cadE2||168):(+G.cadE||166)}
 function zoneOf(h){const z=zones();return h<=z[0]?1:h<=z[1]?2:h<=z[2]?3:h<=z[3]?4:5}
 
 /* plan */
@@ -466,24 +466,31 @@ let PLAN=[];
 function buildPlan(){PLAN=RAW.map(([w,ss,lab])=>{const mon=ymd(addD(pd(PLAN_START),(w-1)*7));return{w,mon,lab,s:ss.map(([d,t,km,x],i)=>{const tp=T[t];const b=band(w);const s={key:w+'-'+d,w,date:ymd(addD(pd(mon),d)),d,type:tp,km,extra:x||''};
  if(tp==='rustig'){s.pace=EZ[b];s.hr=[0,+G.easy||150]}
  if(tp==='duur'){s.pace=DZ[b];s.hr=[140,152]}
- s.txt=(x||'').replace(/\{(\w+)\}/g,(_,k)=>G[k]||'').replace(/^\+(\d+) versnellingen$/,(_,n)=>'Daarna '+n+' versnellingen: '+n+' keer 20 sec ontspannen snel lopen (ca. 3:50/km, niet sprinten), met daartussen 60 tot 90 sec rustig wandelen of dribbelen. Hartslag maakt hierbij niet uit. Let in de versnellingen op korte, snelle passen (richting 175 spm).');return s})}})}
-const sessTitle=s=>({rustig:'Rustig',duur:'Duurloop',interval:'Interval',tempo:'Tempoloop',racetempo:'Racetempo',test:'Test',race:'Wedstrijd'}[s.type])+' '+kmf(s.km)+' km';
-const sessLetter={rustig:'R',duur:'D',interval:'I',tempo:'T',racetempo:'P',test:'X',race:'W'};
-const typeCol={rustig:'#3d8fd6',duur:'#2a6aa8',interval:'#b3261e',tempo:'#e2672c',racetempo:'#f26b1d',test:'#6b2fb3',race:'#17181b'};
+ s.txt=(x||'').replace(/\{(\w+)\}/g,(_,k)=>G[k]||'');
+ const vn=/^\+(\d+) versnellingen$/.exec(x||'');if(vn){const n=+vn[1];s.txt='';s.sub={key:s.key+'-v',par:s,w,date:s.date,d,type:'versnel',n,km:0,pace:[220,240],extra:'',txt:n+' keer 20 sec ontspannen snel lopen (ca. 3:50/km, niet sprinten), met daartussen 60 tot 90 sec rustig wandelen of dribbelen. Doe ze direct na je rustige run. Hartslag maakt hierbij niet uit. Let op korte, snelle passen (richting 175 spm).'}}
+ return s})}})}
+const withSub=a=>a.flatMap(s=>s.sub?[s,s.sub]:[s]);
+const sessTitle=s=>s.type==='versnel'?'Versnellingen '+s.n+' × 20 sec':({rustig:'Rustig',duur:'Duurloop',interval:'Interval',tempo:'Tempoloop',racetempo:'Racetempo',test:'Test',race:'Wedstrijd'}[s.type])+' '+kmf(s.km)+' km';
+const sessLetter={rustig:'R',duur:'D',interval:'I',tempo:'T',racetempo:'P',test:'X',race:'W',versnel:'V'};
+const typeCol={rustig:'#3d8fd6',duur:'#2a6aa8',interval:'#b3261e',tempo:'#e2672c',racetempo:'#f26b1d',test:'#6b2fb3',race:'#17181b',versnel:'#0f8a7e'};
 
 /* overrides */
 let OV={};
 
 /* ---------- matching ---------- */
 function runsOn(d){return runs.filter(r=>r.d===d)}
+let EXTRA={};// run-id -> training waar de run een extra stukje van is
 function match(){const used=new Set();const res={};
  for(const wk of PLAN)for(const s of wk.s){const c=runsOn(s.date).filter(r=>!used.has(r.id)).sort((a,b)=>Math.abs(a.km-s.km)-Math.abs(b.km-s.km));if(c[0]){used.add(c[0].id);res[s.key]=c[0]}}
  // runs moved to another day in the same week
  for(const wk of PLAN){const end=ymd(addD(pd(wk.mon),6));const free=runs.filter(r=>r.d>=wk.mon&&r.d<=end&&!used.has(r.id));
-  for(const s of wk.s){if(res[s.key]||!free.length)continue;free.sort((a,b)=>Math.abs(a.km-s.km)-Math.abs(b.km-s.km));if(Math.abs(free[0].km-s.km)<=s.km*.5+1.5){res[s.key]=free[0];used.add(free[0].id);free.shift()}}}
+  for(const s of wk.s){if(res[s.key]||!free.length)continue;free.sort((a,b)=>Math.abs(a.km-s.km)-Math.abs(b.km-s.km));if(free[0].km>=s.km*.6&&Math.abs(free[0].km-s.km)<=s.km*.5+1.5){res[s.key]=free[0];used.add(free[0].id);free.shift()}}}
+ // rest op een dag met een gedane training (bijv. losse versnellingen) hoort bij die training
+ EXTRA={};for(const wk of PLAN)for(const s of wk.s){const m=res[s.key];if(m)for(const r of runsOn(m.d))if(!used.has(r.id)){used.add(r.id);EXTRA[r.id]=s;if(s.sub&&r.km<=2.5&&!res[s.sub.key])res[s.sub.key]=r}}
  return res}
-function status(s,M){const o=OV[s.key];if(o==='done')return'done';if(o==='skip')return'miss';if(M[s.key])return'done';if(s.date<today)return'miss';if(s.date===today)return'today';return'plan'}
-function checks(s,r){if(!r)return[];const p=r.s/r.km;const out=[];
+function status(s,M){const o=OV[s.key];if(o==='done')return'done';if(o==='skip')return'miss';if(M[s.key])return'done';if(s.par&&s.date<today&&status(s.par,M)==='done')return'open';if(s.date<today)return'miss';if(s.date===today)return'today';return'plan'}
+const vPaceOk=(s,p)=>p>=s.pace[0]-10&&p<=s.pace[1]+10;
+function checks(s,r){if(!r)return[];if(s.type==='versnel'){const v=r.v;if(!v||!v.n)return[];const ok=vPaceOk(s,v.p),o=[[ok,'tempo '+fmtP(v.p)+(ok?' in zone':(v.p<s.pace[0]?' te snel':' te langzaam')+' (doel '+fmtP(s.pace[0])+'–'+fmtP(s.pace[1])+')')]];if(v.cad)o.push([v.cad>=174,'cadans '+v.cad+(v.cad>=174?'':' (doel 175)')]);o.push([v.n>=s.n,v.n+' van '+s.n+' versnellingen (gem. '+v.sec+' sec)']);return o}const p=r.s/r.km;const out=[];
  if(s.pace){const ok=p>=s.pace[0]-10;out.push([ok,'tempo '+fmtP(p)+(ok?' rustig genoeg':' te snel (doel '+fmtP(s.pace[0])+'–'+fmtP(s.pace[1])+')')])}
  if(s.hr&&r.hr){const ok=r.hr<=s.hr[1]+2;out.push([ok,'hartslag '+r.hr+(ok?' in zone':' te hoog (max '+s.hr[1]+')')])}
  if(r.cad){const cg=cadFor(r,s);const ok=r.cad>=cg-1;out.push([ok,'cadans '+Math.round(r.cad)+(ok?'':' (doel '+cg+')')])}
@@ -506,26 +513,27 @@ function renderHeader(){const dl=days(today,G.date);$('hbDays').textContent=dl>=
  const mon=monday(today),end=ymd(addD(pd(mon),6));const k=runs.filter(r=>r.d>=mon&&r.d<=end).reduce((a,r)=>a+r.km,0);
  const pw=PLAN.find(p=>p.mon===mon);$('bKm').textContent=kmf(k)+(pw?' / '+pw.s.reduce((a,s)=>a+s.km,0):'')}
 
-function sessRow(s,M,showDate){const st=status(s,M);const r=M[s.key];const lab={done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag'}[st];
+const txtHTML=s=>s.txt?(()=>{const mm=/(?<!\b(?:ca|bijv|o\.a|min|sec))\.\s/.exec(s.txt);const i=mm?mm.index:-1;const f=i>0?s.txt.slice(0,i+1):s.txt,rest=i>0?s.txt.slice(i+2):'';return `<div class="sxt"><b>${esc(f)}</b></div>${rest?`<details class="sx"><summary>Meer uitleg</summary><div class="sxt">${esc(rest)}</div></details>`:''}`})():'';
+function sessRow(s,M,showDate){const st=status(s,M);const r=M[s.key];const lab={done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag',open:'Zelf afvinken'}[st];
  const ck=checks(s,r).map(([ok,t])=>`<span class="chk ${ok?'y':'n'}">${ok?'✓':'✗'} ${esc(t)}</span>`).join('');
- const target=(s.pace?`${fmtP(s.pace[0])}–${fmtP(s.pace[1])}/km · ${s.type==='duur'?'140–152 bpm':'onder '+s.hr[1]+' bpm'} · `:'')+`cadans ${cadFor(null,s)}+ spm`;
+ const target=(s.pace?`${fmtP(s.pace[0])}–${fmtP(s.pace[1])}/km · ${s.type==='duur'?'140–152 bpm':s.hr?'onder '+s.hr[1]+' bpm':'hartslag vrij'} · `:'')+`cadans ${cadFor(null,s)}+ spm`;
  return `<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div>
  <div><span class="tag t-${s.type}">${sessTitle(s)}</span>${target?`<span class="note">${target}</span>`:''}
- ${s.txt?(()=>{const mm=/(?<!\b(?:ca|bijv|o\.a|min|sec))\.\s/.exec(s.txt);const i=mm?mm.index:-1;const f=i>0?s.txt.slice(0,i+1):s.txt,rest=i>0?s.txt.slice(i+2):'';return `<div class="sxt"><b>${esc(f)}</b></div>${rest?`<details class="sx"><summary>Meer uitleg</summary><div class="sxt">${esc(rest)}</div></details>`:''}`})():''}
- ${r?`<button type="button" class="runbtn" data-run="${esc(r.id)}">${esc(r.n)} · ${kmf(r.km)} km in ${fmtT(r.s)}${r.d!==s.date?' (op '+nlD(r.d)+')':''} <b>Bekijk run ›</b></button><div>${ck}</div>`:''}
+ ${txtHTML(s)}
+ ${r?`<button type="button" class="runbtn" data-run="${esc(r.id)}">${esc(r.n)} · ${kmf(r.km)} km in ${fmtT(r.s)}${r.d!==s.date?' (op '+nlD(r.d)+')':''} <b>Bekijk run ›</b></button>${runsOn(r.d).filter(x=>EXTRA[x.id]===s&&!(s.sub&&M[s.sub.key]===x)).map(x=>`<button type="button" class="runbtn" data-run="${esc(x.id)}">+ ${esc(x.n)} · ${kmf(x.km)} km in ${fmtT(x.s)} <b>Bekijk run ›</b></button>`).join('')}<div>${ck}</div>`:''}
  ${OV[s.key]?`<div style="margin-top:6px"><button type="button" data-ov="${s.key}" data-v="">Herstel</button></div>`:r||s.date>today?'':`<div style="margin-top:6px"><button type="button" data-ov="${s.key}" data-v="done">Afvinken</button> <button type="button" data-ov="${s.key}" data-v="skip">Overslaan</button></div>`}</div>
- <span class="st ${st}">${lab}</span></div>`}
+ <span class="st ${st==='open'?'plan':st}">${lab}</span></div>`}
 
 function last4(){const from=ymd(addD(new Date(),-28));return runs.filter(r=>r.d>=from)}
 function goalStats(M){const out=[];const g=G;
  // consistency
  const w=Math.min(16,weekOf(today));let weeksOk=0,weeksPast=0;
- for(const wk of PLAN){if(wk.mon>today)break;weeksPast++;const end=ymd(addD(pd(wk.mon),6));const n=runs.filter(r=>r.d>=wk.mon&&r.d<=end).length;if(n>=Math.min(+g.runs||4,wk.s.length)||(wk.mon<=today&&end>=today))weeksOk++}
- const all=PLAN.flatMap(p=>p.s);const due=all.filter(s=>s.date<=today);const done=due.filter(s=>status(s,M)==='done').length;
+ for(const wk of PLAN){if(wk.mon>today)break;weeksPast++;const end=ymd(addD(pd(wk.mon),6));const n=runs.filter(r=>r.d>=wk.mon&&r.d<=end&&!EXTRA[r.id]).length;if(n>=Math.min(+g.runs||4,wk.s.length)||(wk.mon<=today&&end>=today))weeksOk++}
+ const all=withSub(PLAN.flatMap(p=>p.s));const due=all.filter(s=>s.date<=today);const done=due.filter(s=>status(s,M)==='done').length;
  out.push(['Trainingen volgens schema',due.length?done+' van '+due.length:'start '+nlD(PLAN_START),due.length?done/due.length:0]);
  const L=last4();const hrR=L.filter(r=>r.hr);const easyKm=hrR.filter(r=>r.hr<=(+g.easy||150)).reduce((a,r)=>a+r.km,0),totKm=hrR.reduce((a,r)=>a+r.km,0);
  const sh=totKm?easyKm/totKm*100:0;out.push(['Rustige km (onder '+g.easy+' bpm), laatste 4 weken',Math.round(sh)+'% · doel '+g.easyshare+'%',Math.min(1,sh/(+g.easyshare||80))]);
- const cads=L.filter(r=>r.cad&&r.s/r.km>=330);const cad=cads.length?cads.reduce((a,r)=>a+r.cad,0)/cads.length:0;const cg=cadFor(null,{type:'rustig',date:today});out.push(['Cadans rustige runs, laatste 4 weken',Math.round(cad)+' spm · doel '+cg,cad?Math.min(1,(cad-150)/(cg-150)):0]);
+ const cads=L.filter(r=>r.cad&&r.s/r.km>=330&&!EXTRA[r.id]);const cad=cads.length?cads.reduce((a,r)=>a+r.cad,0)/cads.length:0;const cg=cadFor(null,{type:'rustig',date:today});out.push(['Cadans rustige runs, laatste 4 weken',Math.round(cad)+' spm · doel '+cg,cad?Math.min(1,(cad-150)/(cg-150)):0]);
  const t=parseT(g.target),pr=prediction();if(t&&pr)out.push(['Voorspelling halve (schatting) tegen doel',fmtT(pr.p)+' · doel '+g.target,Math.min(1,t/pr.p)]);
  const toLong=Math.max(0,...runs.filter(r=>r.d>=PLAN_START).map(r=>r.km));out.push(['Langste run sinds start schema',kmf(toLong)+' km · doel 18 km',Math.min(1,toLong/18)]);
  return out}
@@ -534,7 +542,7 @@ function bar(f,col){return `<div class="bar"><i style="width:${Math.max(0,Math.m
 function renderToday(M){const mon=monday(today);let wk=PLAN.find(p=>p.mon===mon);
  if(!wk&&today<PLAN_START)wk=PLAN[0];
  $('weekTitle').textContent=wk?'Week '+wk.w+(wk.lab?' · '+wk.lab:''):'Deze week';
- $('weekSess').innerHTML=wk?wk.s.map(s=>sessRow(s,M)).join(''):'<p>Het schema is afgelopen. Op naar de volgende!</p>';
+ $('weekSess').innerHTML=wk?withSub(wk.s).map(s=>sessRow(s,M)).join(''):'<p>Het schema is afgelopen. Op naar de volgende!</p>';
  const pr=prediction();const L=last4();const km4=L.reduce((a,r)=>a+r.km,0);
  const k=[['Km laatste 4 weken',kmf(km4),''],['Gem. per week',kmf(km4/4)+' km','']];
  $('todayKpis').innerHTML=k.map(([l,v,c])=>`<div class="kpi ${c}"><b class="num">${esc(v)}</b><span>${esc(l)}</span></div>`).join('')+(false?`<p class="note" style="grid-column:1/-1;margin:0">Voorspelling met de Riegel-formule uit je snelste run van de laatste 8 weken (${esc(pr.r.n)}, ${nlD(pr.r.d)}, ${kmf(pr.r.km)} km). Rustige runs geven een te trage voorspelling; na de 5 km-test wordt hij scherper.</p>`:'');
@@ -546,10 +554,10 @@ let selWeek=null;
 function renderSchema(M){const cw=weekOf(today);if(selWeek==null)selWeek=Math.min(16,Math.max(1,cw));let h='';
  for(const[a,b,n]of PH){h+=`<div class="phase">${n}</div>`;
   for(const wk of PLAN.filter(p=>p.w>=a&&p.w<=b)){const end=ymd(addD(pd(wk.mon),6));const pk=wk.s.reduce((x,s)=>x+s.km,0);const ak=runs.filter(r=>r.d>=wk.mon&&r.d<=end).reduce((x,r)=>x+r.km,0);
-   const chips=wk.s.map(s=>{const st=status(s,M);return `<span class="chip ${st==='done'?'d':st==='miss'?'m':''}" style="background:${typeCol[s.type]}" title="${DAG[s.d]} ${sessTitle(s)}">${st==='miss'?'✗':sessLetter[s.type]}</span>`}).join('');
+   const chips=withSub(wk.s).map(s=>{const st=status(s,M);return `<span class="chip ${st==='done'?'d':st==='miss'?'m':''}" style="background:${typeCol[s.type]}" title="${DAG[s.d]} ${sessTitle(s)}">${st==='miss'?'✗':sessLetter[s.type]}</span>`}).join('');
    h+=`<button type="button" class="wk ${wk.w===cw?'cur':''}" data-wk="${wk.w}" aria-pressed="${wk.w===selWeek}"><div><b class="num" style="font-size:22px">Week ${wk.w}</b><div class="note">${nlD(wk.mon)}${wk.lab?' · '+wk.lab:''}</div></div><div><div class="chips">${chips}</div><div style="margin-top:6px">${bar(pk?ak/pk:0)}</div></div><div class="tot num" style="font-size:20px;text-align:right">${kmf(ak)} / ${kmf(pk)} km</div></button>`}}
  $('weeks').innerHTML=h;const wk=PLAN[selWeek-1];
- $('weekDetail').innerHTML=`<h3>Week ${wk.w} · vanaf ${nlD(wk.mon)}${wk.lab?' · '+wk.lab:''}</h3><p class="note">Dinsdag en vrijdag: rust of kracht. Kwaliteitstrainingen zijn inclusief 2 km inlopen en 2 km uitlopen.</p>`+wk.s.map(s=>sessRow(s,M)).join('')+foodWeekHTML(wk)}
+ $('weekDetail').innerHTML=`<h3>Week ${wk.w} · vanaf ${nlD(wk.mon)}${wk.lab?' · '+wk.lab:''}</h3><p class="note">Dinsdag en vrijdag: rust of kracht. Kwaliteitstrainingen zijn inclusief 2 km inlopen en 2 km uitlopen.</p>`+withSub(wk.s).map(s=>sessRow(s,M)).join('')+foodWeekHTML(wk)}
 
 /* periods */
 function periodKey(d,p){return p==='w'?monday(d):p==='m'?d.slice(0,7):d.slice(0,4)}
@@ -626,7 +634,7 @@ function renderDots(){const v=$('dotRng').value;let from,to;if(v==='r90'){from=y
 
 /* heart rate per training type */
 const HT=[['rustig','Rustig en herstel',[0,150],'onder 150','Z1–Z2'],['duur','Duurloop',[140,152],'140–152','Z2'],['racetempo','Racetempo',[165,175],'165–175','Z3–Z4'],['tempo','Tempoloop / snel',[168,178],'168–178','Z4'],['interval','Interval',[178,195],'178+ eind blok','Z4–Z5'],['midden','Middengebied (geen doeltraining)',null,'vermijden','Z3']];
-function runType(r){const s=sessForRun(r.id);if(s){if(s.type==='test'||s.type==='race')return'racetempo';return s.type}const p=r.s/r.km;if(p>=345)return r.km>=12?'duur':'rustig';if(p>=300)return'midden';return r.km>=8?'tempo':'interval'}
+function runType(r){if(EXTRA[r.id])return'extra';const s=sessForRun(r.id);if(s){if(s.type==='test'||s.type==='race')return'racetempo';return s.type}const p=r.s/r.km;if(p>=345)return r.km>=12?'duur':'rustig';if(p>=300)return'midden';return r.km>=8?'tempo':'interval'}
 function renderHrTypes(){const v=$('htRng').value;let from;if(v==='y2026')from='2026-01-01';else if(v==='plan')from=PLAN_START;else if(v==='all')from='2024-01-01';else from=ymd(addD(new Date(),-(+v)));const to=v==='y2026'?'2026-12-31':today;
  const R=runs.filter(r=>r.d>=from&&r.d<=to&&r.hr);const easyCap=+G.easy||150;
  const T=HT.map(([k,n,rg,txt,z])=>{if(k==='rustig')rg=[0,easyCap];const rs=R.filter(r=>runType(r)===k);const tt=rs.reduce((a,r)=>a+r.s,0);const avg=tt?rs.reduce((a,r)=>a+r.hr*r.s,0)/tt:null;
@@ -809,7 +817,7 @@ function saveOV(){LS.set('ov',OV);if(db)saving=saving.then(()=>db.doc('app/overr
 function flash(t){$('savedMsg').textContent=t;setTimeout(()=>{$('savedMsg').textContent=''},2500)}
 
 /* ---------- render all ---------- */
-function mergeRuns(){const m=new Map(SNAP.map(r=>[r.id,r]));for(const r of Object.values(synced))m.set(r.id,r);runs=[...m.values()].filter(r=>r.km>0&&r.s/r.km<720).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));$('lastDate').textContent=runs.length?nlD(runs.at(-1).d)+' '+runs.at(-1).d.slice(0,4):'–'}
+function mergeRuns(){const m=new Map(SNAP.map(r=>[r.id,r]));for(const r of Object.values(synced))m.set(r.id,r);runs=[...m.values()].filter(r=>r.km>0&&r.s/r.km<720).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));const ld=$('lastDate');if(ld)ld.textContent=runs.length?nlD(runs.at(-1).d)+' '+runs.at(-1).d.slice(0,4):'–'}
 function view(){const v=(location.hash||'#vandaag').slice(1);const ok=['vandaag','schema','trends','hartslag','vergelijk','mindset','slaap','rapport','doelen'].includes(v)?v:'vandaag';const grp=['trends','hartslag','vergelijk','rapport'].includes(ok)?'analyse':ok;document.body.dataset.v=ok;document.body.dataset.g=grp;
  document.querySelectorAll('section.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+ok));document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+ok)||a.setAttribute('aria-current','page'));
  document.querySelectorAll('nav a').forEach(a=>{if(a.dataset.g===grp)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});document.querySelectorAll('#subnav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});document.querySelectorAll('.hb-goal').forEach(a=>a.toggleAttribute('aria-current',ok==='doelen'));return ok}
@@ -873,7 +881,7 @@ function renderHerstel(){const el=$('herstelCard');if(!el)return;let d=today,hs=
 let repMon=null;
 function isoWeek(s){const d=pd(s);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const y=d.getFullYear();const w1=new Date(y,0,4);return y+'-W'+String(1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7)).padStart(2,'0')}
 function weekStats(mon,M){const end=ymd(addD(pd(mon),6)),ds=[];for(let i=0;i<7;i++)ds.push(ymd(addD(pd(mon),i)));const upto=ds.filter(d=>d<=today);
- const rs=runs.filter(r=>r.d>=mon&&r.d<=end);const pw=PLAN.find(p=>p.mon===mon);const sess=pw?pw.s:[];const st=sess.map(s=>status(s,M));
+ const rs=runs.filter(r=>r.d>=mon&&r.d<=end);const pw=PLAN.find(p=>p.mon===mon);const sess=pw?withSub(pw.s):[];const st=sess.map(s=>status(s,M));
  const other=Object.values(WH.act).filter(a=>a.d>=mon&&a.d<=end&&!/Run$/.test(a.sport||''));
  const H=upto.map(herOf),C=upto.map(d=>CI[d]||{});const av=(a)=>{const x=a.filter(v=>v!=null);return x.length?mean(x):null};
  return{mon,end,ds,rs,sess,st,pw,other,km:rs.reduce((a,r)=>a+r.km,0),plan:sess.reduce((a,s)=>a+s.km,0),done:st.filter(x=>x==='done').length,miss:st.filter(x=>x==='miss').length,
@@ -895,12 +903,12 @@ function renderRapport(M){if(!repMon)repMon=monday(today);const mon=repMon,W=wee
  $('repBody').innerHTML=`${W.end>=today?'<p class="note">Deze week loopt nog; de cijfers gaan t/m vandaag.</p>':''}
  ${rap&&rap.tekst?`<div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Samenvatting</h3><div>${esc(rap.tekst).replace(/\n/g,'<br>')}</div><p class="note" style="margin:6px 0 0">Geschreven door Claude op ${esc(String(rap.gemaakt_op||'').slice(0,10))}</p></div>`:''}
  <div class="kpis">${tiles.map(([l,v,a])=>`<div class="kpi"><b class="num">${esc(v)}</b>${a}<span>${esc(l)}</span></div>`).join('')}</div>
- <div class="grid"><div class="card"><h2>Schema-trouw</h2>${W.sess.length?W.sess.map((s,i)=>`<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div><div><span class="tag t-${s.type}">${sessTitle(s)}</span> <b>${{done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag'}[W.st[i]]}</b>${M[s.key]?` <span class="note">${kmf(M[s.key].km)} km in ${fmtT(M[s.key].s)}</span>`:''}</div></div>`).join(''):'<p class="note">Geen schema voor deze week.</p>'}
+ <div class="grid"><div class="card"><h2>Schema-trouw</h2>${W.sess.length?W.sess.map((s,i)=>`<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div><div><span class="tag t-${s.type}">${sessTitle(s)}</span> <b>${{done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag',open:'Zelf afvinken'}[W.st[i]]}</b>${M[s.key]?` <span class="note">${kmf(M[s.key].km)} km in ${fmtT(M[s.key].s)}</span>`:''}</div></div>`).join(''):'<p class="note">Geen schema voor deze week.</p>'}
  ${W.other.length?`<p class="note">Overige sport: ${esc(W.other.map(a=>(a.sport_nl||a.sport)+' '+hm(a.s||0)).join(', '))}</p>`:''}</div>
  <div class="card"><h2>Op weg naar ${esc(G.race||'de halve marathon')}</h2><div class="kpis" style="margin-bottom:8px"><div class="kpi red"><b class="num">${pr?fmtT(pr.pred_hm):'–'}</b><span>Garmin-voorspelling halve${pr?' ('+nlD(pr.d)+')':''}</span></div><div class="kpi"><b class="num">${esc(G.target||'–')}</b><span>doel</span></div><div class="kpi"><b class="num">${Math.max(0,Math.ceil(days(W.end,G.date)/7))}</b><span>weken te gaan</span></div></div>
  ${pr&&tgt?`<p>${pr.pred_hm<=tgt?'De Garmin-voorspelling zit onder je doel.':'Nog '+fmtT(pr.pred_hm-tgt)+' te gaan naar je doel.'}${pr.vo2max?' VO2max '+pr.vo2max+'.':''}</p>`:''}${ap?`<p class="note">App-schatting uit je snelste run van de laatste 8 weken: ${fmtT(ap.p)}.</p>`:''}</div></div>
  <div class="grid" style="margin-top:16px"><div class="card"><h2>Signalen</h2>${sig.length?'<ul>'+sig.map(s=>`<li>${esc(s)}</li>`).join('')+'</ul>':'<p>Geen bijzonderheden. Goed bezig.</p>'}</div>
- <div class="card"><h2>Volgende week</h2>${nw?nw.s.map(s=>`<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div><div><span class="tag t-${s.type}">${sessTitle(s)}</span></div></div>`).join('')+`<p><b>Aandachtspunt:</b> ${esc(sig[0]?sig[0].replace(/\.$/,'')+': houd hier rekening mee.':'Houd vast wat werkt: rustig blijft rustig.')}</p>`:'<p class="note">Geen schema voor volgende week.</p>'}</div></div>
+ <div class="card"><h2>Volgende week</h2>${nw?withSub(nw.s).map(s=>`<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div><div><span class="tag t-${s.type}">${sessTitle(s)}</span></div></div>`).join('')+`<p><b>Aandachtspunt:</b> ${esc(sig[0]?sig[0].replace(/\.$/,'')+': houd hier rekening mee.':'Houd vast wat werkt: rustig blijft rustig.')}</p>`:'<p class="note">Geen schema voor volgende week.</p>'}</div></div>
  <p class="note" style="margin-top:12px">Bronnen: Strava, Garmin (export en athletedata), je check-ins. ${WH.meta&&WH.meta.bijgewerkt_op?'Warehouse opgebouwd op '+esc(String(WH.meta.bijgewerkt_op).slice(0,10))+'.':''}</p>`}
 
 let LASTM={};
@@ -941,20 +949,25 @@ function cmpRow(label,goalTxt,actTxt,ok,pos){// pos: {lo,hi,v,min,max} for a ran
  return `<div class="cmpr"><div class="cl">${label}</div><div><span class="note">Doel</span><b>${goalTxt}</b></div><div><span class="note">Gelopen</span><b class="${ok==null?'':ok?'okc':'noc'}">${actTxt} ${ok==null?'':ok?'✓':'✗'}</b></div><div class="cv">${viz}</div></div>`}
 function runDetailHTML(r){const s=sessForRun(r.id);const p=r.s/r.km;const cadG=cadFor(r,s);const easy=+G.easy||150;
  let goal;if(s)goal={km:s.km,pace:s.pace,hr:s.hr,title:sessTitle(s),type:s.type,txt:s.txt,date:s.date};
+ else if(EXTRA[r.id])goal={km:null,pace:null,hr:null,extra:true,...(es=>es.sub&&LASTM[es.sub.key]===r?{title:sessTitle(es.sub),type:'versnel',txt:es.sub.txt,vs:es.sub}:{title:'Extra bij '+sessTitle(es)+' van '+nlD(es.date),type:null})(EXTRA[r.id])};
  else{const ez=p>330;goal={km:null,pace:null,hr:ez?[0,easy]:null,title:'Geen geplande training',type:null}}
  const rows=[];
+ const V=goal.vs&&r.v&&r.v.n?r.v:null;if(V)rows.push(cmpRow('Aantal',goal.vs.n+' × 20 sec',V.n+' × '+V.sec+' sec',V.n>=goal.vs.n,null));
  rows.push(cmpRow('Afstand',goal.km?kmf(goal.km)+' km':'–',kmf(r.km)+' km',goal.km?r.km>=goal.km*.9:null,goal.km?{lo:goal.km*.9,hi:goal.km*1.1,v:r.km,min:0,max:Math.max(goal.km,r.km)*1.25,minL:'0',maxL:kmf(Math.max(goal.km,r.km)*1.25)+' km'}:null));
  if(goal.pace){const ok=p>=goal.pace[0]-10;rows.push(cmpRow('Tempo',fmtP(goal.pace[0])+'–'+fmtP(goal.pace[1])+'/km',fmtP(p)+'/km',ok,{lo:goal.pace[0],hi:goal.pace[1],v:p,min:Math.min(p,goal.pace[0])-30,max:Math.max(p,goal.pace[1])+30,minL:'sneller',maxL:'langzamer'}))}
+ else if(V){const g=goal.vs.pace;rows.push(cmpRow('Tempo versnellingen',fmtP(g[0])+'–'+fmtP(g[1])+'/km',fmtP(V.p)+'/km',vPaceOk(goal.vs,V.p),{lo:g[0],hi:g[1],v:V.p,min:Math.min(V.p,g[0])-20,max:Math.max(V.p,g[1])+20,minL:'sneller',maxL:'langzamer'}))}
  else rows.push(cmpRow('Tempo',s?'zie blokken hieronder':'–',fmtP(p)+'/km',null,null));
  if(r.hr){if(goal.hr){const lo=goal.hr[0]||100,hi=goal.hr[1];const ok=r.hr<=hi+2&&(goal.hr[0]?r.hr>=lo-5:true);rows.push(cmpRow('Hartslag (gem.)',goal.hr[0]?lo+'–'+hi+' bpm':'onder '+hi+' bpm',r.hr+' bpm · max '+(r.mx||'–'),ok,{lo,hi,v:r.hr,min:110,max:190,minL:'110',maxL:'190 bpm'}))}
   else rows.push(cmpRow('Hartslag (gem.)','–',r.hr+' bpm · max '+(r.mx||'–'),null,null))}
  else rows.push(cmpRow('Hartslag','–','niet gemeten',null,null));
- if(r.cad){const ok=r.cad>=cadG-1;rows.push(cmpRow('Cadans',cadG+' spm of meer',Math.round(r.cad)+' spm',ok,{lo:cadG,hi:185,v:r.cad,min:150,max:185,minL:'150',maxL:'185 spm'}))}
+ if(V&&V.cad)rows.push(cmpRow('Cadans versnellingen','175 spm of meer',V.cad+' spm',V.cad>=174,{lo:175,hi:205,v:V.cad,min:150,max:205,minL:'150',maxL:'205 spm'}));
+ else if(r.cad&&goal.extra)rows.push(cmpRow('Cadans (gem.)','–',Math.round(r.cad)+' spm',null,null));
+ else if(r.cad){const ok=r.cad>=cadG-1;rows.push(cmpRow('Cadans',cadG+' spm of meer',Math.round(r.cad)+' spm',ok,{lo:cadG,hi:185,v:r.cad,min:150,max:185,minL:'150',maxL:'185 spm'}))}
  const zm=zoneMin(r);const zs=zm?zm.reduce((a,b)=>a+b,0):0;
  const verdict=rows.filter(x=>x.includes('okc')).length,bad=rows.filter(x=>x.includes('noc')).length;
  return `<div class="rdh"><div><div class="note">${DAG[(pd(r.d).getDay()+6)%7]} ${pd(r.d).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})}${r.t?' · '+esc(r.t):''}</div><h2 style="margin:4px 0">${esc(r.n)}</h2>
- <div>${goal.type?`<span class="tag t-${goal.type}">${goal.title}</span>`:`<span class="note">${goal.title}, vergeleken met je algemene doelen</span>`}</div>${goal.txt?`<p style="margin:8px 0 0">${esc(goal.txt)}</p>`:''}</div>
- <button type="button" id="rdClose" aria-label="Sluiten">Sluiten ✕</button></div>
+ <div>${goal.type?`<span class="tag t-${goal.type}">${goal.title}</span>`:`<span class="note">${goal.title}${goal.extra?'':', vergeleken met je algemene doelen'}</span>`}</div>${goal.txt?`<p style="margin:8px 0 0">${esc(goal.txt)}</p>`:''}</div>
+ <button type="button" id="rdClose" aria-label="Sluiten" style="flex:none;white-space:nowrap;width:auto">Sluiten ✕</button></div>
  <div class="kpis" style="margin:16px 0"><div class="kpi red"><b class="num">${kmf(r.km)} km</b><span>afstand</span></div><div class="kpi"><b class="num">${fmtT(r.s)}</b><span>beweegtijd</span></div><div class="kpi"><b class="num">${fmtP(p)}</b><span>min/km</span></div><div class="kpi"><b class="num">${r.hr||'–'}</b><span>gem. hartslag</span></div><div class="kpi"><b class="num">${r.cad?Math.round(r.cad):'–'}</b><span>cadans</span></div></div>
  ${SLEEP[r.d]?`<p class="note" style="margin-top:-6px">Slaap de nacht ervoor (Garmin): ${sleepLine(SLEEP[r.d])}</p>`:''}
  ${verdict+bad?`<p><b>${bad?verdict+' van '+(verdict+bad)+' doelen gehaald':'Alle doelen gehaald'}.</b> ${bad?'Rood is waar je van het doel afweek.':''}</p>`:''}
@@ -1003,6 +1016,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&openId)closeRun()});
 let mcp=null,syncing=false;
 function setSync(html){$('syncText').innerHTML=html}
 async function perf(id){const r=await mcp.callTool('Strava','get_activity_performance',{activity_id:String(id)},{cache:{staleTime:864e5,gcTime:864e5}});return r.payload}
+// versnellingen meten: stukken van minstens 8 sec sneller dan 5:03/km
+function strideStats(st){const T=st.time||[],D=st.distance||[],V=st.velocity_smooth||[],C=st.cadence||[];if(T.length<10||V.length!==T.length||D.length!==T.length)return null;
+ let n=0,ts=0,ds=0,cs=0,cn=0,a=-1;for(let i=0;i<=V.length;i++){const f=i<V.length&&V[i]>=3.3;if(f&&a<0)a=i;if(!f&&a>=0){const b=i-1,t=T[b]-T[a];if(t>=8){n++;ts+=t;ds+=D[b]-D[a];for(let j=a;j<=b;j++)if(C[j]){cs+=C[j];cn++}}a=-1}}
+ return n&&ds?{n,sec:Math.round(ts/n),p:Math.round(ts/(ds/1000)),cad:cn?Math.round(cs/cn):null}:{n:0}}
+async function measureStrides(){let ch=false;for(const wk of PLAN)for(const s of wk.s){const r=s.sub&&LASTM[s.sub.key];if(!r||r.v)continue;
+  try{const res=await mcp.callTool('Strava','get_activity_streams',{activity_id:String(r.id),streams:['time','distance','velocity_smooth','cadence']},{cache:{staleTime:864e5,gcTime:864e5}});const v=strideStats(res.payload||{});if(!v)continue;const nr={...r,v};synced[r.id]=nr;ch=true;if(db)db.doc('runs/'+r.id).set(nr).catch(()=>{})}catch(e){}}
+ if(ch){LS.set('runs',synced);mergeRuns();render()}}
 async function sync(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').disabled=true;setSync('Strava wordt bijgewerkt…');
  try{const last=runs.length?runs.at(-1).d:'2026-12-01';const start=ymd(addD(pd(last),-3))+'T00:00:00';
   const res=await mcp.callTool('Strava','list_activities',{range_start:start,first:100,ordering:'StartDateLocalAsc'},{cache:manual?{refresh:true,staleTime:0,gcTime:3e5}:{staleTime:3e5,gcTime:3e5}});
@@ -1012,7 +1032,7 @@ async function sync(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').di
    if(r.km<.5||r.s<60)continue;
    try{const p=await perf(id);if(p&&p.has_heartrate){r.hr=Math.round(p.average_heartrate);r.mx=Math.round(p.max_heartrate);const z=[0,0,0,0,0];(p.laps||[]).forEach(l=>{if(l.avg_hr)z[zoneOf(l.avg_hr)-1]+=(l.moving_time||0)/60});r.z=z.map(v=>Math.round(v*10)/10)}else r.nohr=1}catch(e){}
    synced[id]=r;added++;if(db)db.doc('runs/'+id).set(r).catch(()=>{});}
-  LS.set('runs',synced);mergeRuns();render();
+  LS.set('runs',synced);mergeRuns();render();measureStrides().catch(()=>{});
   setSync(`Live met Strava · ${added?added+' nieuwe run'+(added>1?'s':'')+' binnengehaald · ':''}laatste run <b>${esc(runs.length?nlD(runs.at(-1).d):'–')}</b> · bijgewerkt ${new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`)}
  catch(e){const c=e&&e.code;setSync(c==='needs_reauth'?'Strava moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':c==='server_not_connected'?'Strava is niet gekoppeld voor deze kijker. Gegevens t/m <b>'+esc(runs.length?nlD(runs.at(-1).d):'–')+'</b>.':'Sync lukte niet ('+esc(c||'fout')+'). Gegevens t/m <b>'+esc(runs.length?nlD(runs.at(-1).d):'–')+'</b>.')}
  finally{syncing=false;$('syncBtn').disabled=false}}
