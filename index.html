@@ -314,6 +314,11 @@ button.pri{background:var(--red);border-color:var(--red)}
    <details><summary>Aanpassen (1 principe per regel)</summary><textarea id="ms-pri" style="min-height:150px;margin-top:8px"></textarea></details>
   </div>
   <div class="card">
+   <h3 style="margin-top:0">Alcohol</h3>
+   <div id="msAlcView" class="msq"></div>
+   <details><summary>Aanpassen</summary><textarea id="ms-alc" style="min-height:130px;margin-top:8px"></textarea></details>
+  </div>
+  <div class="card">
    <h3 style="margin-top:0">Mijn verhaal</h3>
    <p class="note" style="margin-top:0">Wat er in je hoofd speelt en wat je helpt. Schrijf het in je eigen woorden.</p>
    <textarea id="ms-ver" style="min-height:130px"></textarea>
@@ -1067,16 +1072,17 @@ async function loadSleep(){if(!mcp)return;sleepMsg='';let done=false;const to=se
 function ciS(d){const c=CI[d]||{};return c.s!=null?c.s:sleepLvl(SLEEP[d])}
 /* ---------- mindset ---------- */
 const MS_DEF={fil:'Eerst mentaal en fysiek in topvorm, dan komt de rest vanzelf. Goed leven, gezond eten en regelmatig sporten zijn de basis. Zakelijk succes komt daarna, niet andersom.\n\nIk wil niet succesvol zijn en me ondertussen ongezond en somber voelen. Mijn leven is goed: een mooi gezin met gezonde kinderen, een mooi huis, geld op de bank, een goede opleiding, levenservaring en nu mooie interimklussen. Wat wil je nog meer? Daar wil ik met een helder hoofd van genieten.',
- pri:'Regelmaat boven perfectie.\nEen gemiste run is oké. De volgende telt.\nOverdag goed eten, dan blijft de avond rustig.\nPiekerhoofd? Naar buiten. Een rustig rondje telt ook.\nEerst mijn lijf en hoofd, dan de rest.\nNiet alles hoeft vandaag.\nIk vergelijk mezelf met mij van vorig jaar, niet met anderen.',
+ pri:'Regelmaat boven perfectie.\nEen gemiste run is oké. De volgende telt.\nOverdag goed eten, dan blijft de avond rustig.\nPiekerhoofd? Naar buiten. Een rustig rondje telt ook.\nEerst mijn lijf en hoofd, dan de rest.\nNiet alles hoeft vandaag.\nIk vergelijk mezelf met mij van vorig jaar, niet met anderen.\nAlcohol brengt me niets. Een helder hoofd wel.',
+ alc:'Alcohol heeft voor mij geen nut. Het lijkt even te ontspannen, maar ik krijg er niets voor terug: ik slaap er slechter van, ik herstel trager van mijn runs en de dag erna is mijn hoofd zwaarder.\n\nPiekeren gaat er niet van weg. Het komt de volgende dag gewoon terug, vaak sterker. Een rondje buiten helpt wel.\n\nMinder is altijd winst, en niets is prima. Ik hoef het niemand uit te leggen. Ik wil van mijn gezin en mijn leven genieten met een helder hoofd.',
  ver:'Soms pieker ik en voel ik me somber, terwijl mijn leven eigenlijk goed is.\nNa een run is mijn hoofd rustiger.\nAls ik overdag te weinig eet, voel ik me slechter en eet ik \'s avonds vet.'};
 let MS={...MS_DEF},CI={},ciDay=today;
 const CIQ=[['m','Stemming',[[1,'Zwaar'],[2,'Matig'],[3,'Oké'],[4,'Goed'],[5,'Top']]],['s','Slaap',[[1,'Slecht'],[2,'Matig'],[3,'Goed']]],['e','Overdag gegeten',[[1,'Te weinig'],[2,'Redelijk'],[3,'Goed']]],['p','Piekeren',[[1,'Veel'],[2,'Beetje'],[3,'Nauwelijks']]]];
 function saveMS(){LS.set('ms',MS);clearTimeout(saveMS.t);saveMS.t=setTimeout(()=>{if(db)db.doc('app/mindset').set({...MS}).catch(()=>{})},600)}
 function saveCI(){LS.set('ci',CI);clearTimeout(saveCI.t);saveCI.t=setTimeout(()=>{if(db)db.doc('app/checkins').set({m:{...CI}}).then(()=>{$('ciSaved').textContent='Opgeslagen';setTimeout(()=>$('ciSaved').textContent='',1500)}).catch(()=>{});else{$('ciSaved').textContent='Opgeslagen op dit apparaat';setTimeout(()=>$('ciSaved').textContent='',1500)}},500)}
 function renderMindset(){
- const pv=$('msFilView');pv.innerHTML=String(MS.fil||'').split(/\n\s*\n/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('');
+ [['msFilView','fil'],['msAlcView','alc']].forEach(([v,k])=>{$(v).innerHTML=String(MS[k]||'').split(/\n\s*\n/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('')});
  $('msPri').innerHTML=String(MS.pri||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join('');
- [['fil','ms-fil'],['pri','ms-pri'],['ver','ms-ver']].forEach(([k,id])=>{const e=$(id);if(document.activeElement!==e)e.value=MS[k]||''});
+ [['fil','ms-fil'],['pri','ms-pri'],['ver','ms-ver'],['alc','ms-alc']].forEach(([k,id])=>{const e=$(id);if(document.activeElement!==e)e.value=MS[k]||''});
  renderCI();renderMsChart()}
 function renderCI(){const c=CI[ciDay]||{};$('ciTitle').textContent=ciDay===today?'Check-in vandaag':'Check-in '+DAG[(pd(ciDay).getDay()+6)%7]+' '+nlD(ciDay);$('ciNext').disabled=ciDay>=today;
  const sl=SLEEP[ciDay],auto=c.s==null&&sl;$('ciSleep').innerHTML=sl?`<b>Garmin, afgelopen nacht:</b> ${sleepLine(sl)}`:esc(sleepMsg||(mcp?'':''));
@@ -1231,7 +1237,7 @@ function renderSleepChart(days,km){renderPhases();renderNightBrowser();const el=
  const sc=has.filter(d=>SLEEP[d].sc!=null);const avg=a=>a.reduce((x,d)=>x+SLEEP[d].sc,0)/a.length;const r1=sc.filter(d=>km[ymd(addD(pd(d),-1))]),r0=sc.filter(d=>!km[ymd(addD(pd(d),-1))]);
  const avh=has.reduce((x,d)=>x+SLEEP[d].dur,0)/has.length;
  el.innerHTML=s+`</svg><p class="note">Balk = uren slaap per nacht (groen score 80+, geel 60–79, rood lager). Oranje rondje en rand = de nacht na een run (je liep de dag ervoor). Groene band = 7 tot 9 uur.</p><p>Gemiddeld <b>${hm(avh)}</b> per nacht${sc.length?`, slaapscore <b>${Math.round(avg(sc))}</b>`:''}.${r1.length>=3&&r0.length>=3?` Na een loopdag was je score gemiddeld <b>${Math.round(avg(r1))}</b>, anders <b>${Math.round(avg(r0))}</b>.`:''}</p>`}
-[['fil','ms-fil'],['pri','ms-pri'],['ver','ms-ver']].forEach(([k,id])=>$(id).addEventListener('input',e=>{MS[k]=e.target.value;saveMS();if(k!=='ver'){const a=document.activeElement;renderMindset();a&&a.focus()}}));
+[['fil','ms-fil'],['pri','ms-pri'],['ver','ms-ver'],['alc','ms-alc']].forEach(([k,id])=>$(id).addEventListener('input',e=>{MS[k]=e.target.value;saveMS();if(k!=='ver'){const a=document.activeElement;renderMindset();a&&a.focus()}}));
 $('ciForm').addEventListener('click',e=>{const b=e.target.closest('button[data-ci]');if(!b)return;const k=b.dataset.ci,v=+b.dataset.v;const c={...(CI[ciDay]||{})};c[k]=c[k]===v?undefined:v;if(c[k]===undefined)delete c[k];CI[ciDay]=c;saveCI();renderCI();renderMsChart();const nb=$('ciForm').querySelector(`button[data-ci="${k}"][data-v="${v}"]`);nb&&nb.focus()});
 $('ciNote').addEventListener('input',e=>{CI[ciDay]={...(CI[ciDay]||{}),n:e.target.value.slice(0,300)};saveCI()});
 $('ciPrev').addEventListener('click',()=>{ciDay=ymd(addD(pd(ciDay),-1));renderCI()});
