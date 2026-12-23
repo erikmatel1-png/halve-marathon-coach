@@ -51,7 +51,7 @@ section.view{display:none}section.view.on{display:block}
 .day{font-family:"Barlow Condensed";font-weight:700;font-size:20px;line-height:1.1}
 .day small{display:block;font:500 13px Barlow;color:var(--mut)}
 .tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:5px;color:#fff;margin-right:6px}
-.t-rustig{background:#3d8fd6}.t-duur{background:#2a6aa8}.t-interval{background:#b3261e}.t-tempo{background:#e2672c}.t-racetempo{background:#f26b1d}.t-test{background:#6b2fb3}.t-race{background:#17181b}.t-versnel{background:#0f8a7e}
+.t-rustig{background:#3d8fd6}.t-duur{background:#2a6aa8}.t-interval{background:#b3261e}.t-tempo{background:#e2672c}.t-racetempo{background:#f26b1d}.t-test{background:#6b2fb3}.t-race{background:#17181b}.t-versnel{background:#0f8a7e}.sess.hassub{border-bottom:0;padding-bottom:4px}
 .st{font-size:13px;font-weight:700;padding:3px 8px;border-radius:5px;white-space:nowrap}
 .st.done{background:light-dark(#e3f3d8,#1f3315);color:var(--ok)}.st.miss{background:light-dark(#fbe3e0,#3a1a17);color:var(--bad)}.st.plan{background:var(--line);color:var(--mut)}.st.today{background:var(--red);color:#fff}
 .act{font-size:14px;color:var(--mut);margin-top:4px}
@@ -517,7 +517,7 @@ const txtHTML=s=>s.txt?(()=>{const mm=/(?<!\b(?:ca|bijv|o\.a|min|sec))\.\s/.exec
 function sessRow(s,M,showDate){const st=status(s,M);const r=M[s.key];const lab={done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag',open:'Zelf afvinken'}[st];
  const ck=checks(s,r).map(([ok,t])=>`<span class="chk ${ok?'y':'n'}">${ok?'✓':'✗'} ${esc(t)}</span>`).join('');
  const target=(s.pace?`${fmtP(s.pace[0])}–${fmtP(s.pace[1])}/km · ${s.type==='duur'?'140–152 bpm':s.hr?'onder '+s.hr[1]+' bpm':'hartslag vrij'} · `:'')+`cadans ${cadFor(null,s)}+ spm`;
- return `<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div>
+ return `<div class="sess${s.sub?' hassub':''}"><div class="day">${s.par?'':`${DAG[s.d]}<small>${nlD(s.date)}</small>`}</div>
  <div><span class="tag t-${s.type}">${sessTitle(s)}</span>${target?`<span class="note">${target}</span>`:''}
  ${txtHTML(s)}
  ${r?`<button type="button" class="runbtn" data-run="${esc(r.id)}">${esc(r.n)} · ${kmf(r.km)} km in ${fmtT(r.s)}${r.d!==s.date?' (op '+nlD(r.d)+')':''} <b>Bekijk run ›</b></button>${runsOn(r.d).filter(x=>EXTRA[x.id]===s&&!(s.sub&&M[s.sub.key]===x)).map(x=>`<button type="button" class="runbtn" data-run="${esc(x.id)}">+ ${esc(x.n)} · ${kmf(x.km)} km in ${fmtT(x.s)} <b>Bekijk run ›</b></button>`).join('')}<div>${ck}</div>`:''}
@@ -903,12 +903,12 @@ function renderRapport(M){if(!repMon)repMon=monday(today);const mon=repMon,W=wee
  $('repBody').innerHTML=`${W.end>=today?'<p class="note">Deze week loopt nog; de cijfers gaan t/m vandaag.</p>':''}
  ${rap&&rap.tekst?`<div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Samenvatting</h3><div>${esc(rap.tekst).replace(/\n/g,'<br>')}</div><p class="note" style="margin:6px 0 0">Geschreven door Claude op ${esc(String(rap.gemaakt_op||'').slice(0,10))}</p></div>`:''}
  <div class="kpis">${tiles.map(([l,v,a])=>`<div class="kpi"><b class="num">${esc(v)}</b>${a}<span>${esc(l)}</span></div>`).join('')}</div>
- <div class="grid"><div class="card"><h2>Schema-trouw</h2>${W.sess.length?W.sess.map((s,i)=>`<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div><div><span class="tag t-${s.type}">${sessTitle(s)}</span> <b>${{done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag',open:'Zelf afvinken'}[W.st[i]]}</b>${M[s.key]?` <span class="note">${kmf(M[s.key].km)} km in ${fmtT(M[s.key].s)}</span>`:''}</div></div>`).join(''):'<p class="note">Geen schema voor deze week.</p>'}
+ <div class="grid"><div class="card"><h2>Schema-trouw</h2>${W.sess.length?W.sess.map((s,i)=>`<div class="sess${s.sub?' hassub':''}"><div class="day">${s.par?'':`${DAG[s.d]}<small>${nlD(s.date)}</small>`}</div><div><span class="tag t-${s.type}">${sessTitle(s)}</span> <b>${{done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag',open:'Zelf afvinken'}[W.st[i]]}</b>${M[s.key]?` <span class="note">${kmf(M[s.key].km)} km in ${fmtT(M[s.key].s)}</span>`:''}</div></div>`).join(''):'<p class="note">Geen schema voor deze week.</p>'}
  ${W.other.length?`<p class="note">Overige sport: ${esc(W.other.map(a=>(a.sport_nl||a.sport)+' '+hm(a.s||0)).join(', '))}</p>`:''}</div>
  <div class="card"><h2>Op weg naar ${esc(G.race||'de halve marathon')}</h2><div class="kpis" style="margin-bottom:8px"><div class="kpi red"><b class="num">${pr?fmtT(pr.pred_hm):'–'}</b><span>Garmin-voorspelling halve${pr?' ('+nlD(pr.d)+')':''}</span></div><div class="kpi"><b class="num">${esc(G.target||'–')}</b><span>doel</span></div><div class="kpi"><b class="num">${Math.max(0,Math.ceil(days(W.end,G.date)/7))}</b><span>weken te gaan</span></div></div>
  ${pr&&tgt?`<p>${pr.pred_hm<=tgt?'De Garmin-voorspelling zit onder je doel.':'Nog '+fmtT(pr.pred_hm-tgt)+' te gaan naar je doel.'}${pr.vo2max?' VO2max '+pr.vo2max+'.':''}</p>`:''}${ap?`<p class="note">App-schatting uit je snelste run van de laatste 8 weken: ${fmtT(ap.p)}.</p>`:''}</div></div>
  <div class="grid" style="margin-top:16px"><div class="card"><h2>Signalen</h2>${sig.length?'<ul>'+sig.map(s=>`<li>${esc(s)}</li>`).join('')+'</ul>':'<p>Geen bijzonderheden. Goed bezig.</p>'}</div>
- <div class="card"><h2>Volgende week</h2>${nw?withSub(nw.s).map(s=>`<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div><div><span class="tag t-${s.type}">${sessTitle(s)}</span></div></div>`).join('')+`<p><b>Aandachtspunt:</b> ${esc(sig[0]?sig[0].replace(/\.$/,'')+': houd hier rekening mee.':'Houd vast wat werkt: rustig blijft rustig.')}</p>`:'<p class="note">Geen schema voor volgende week.</p>'}</div></div>
+ <div class="card"><h2>Volgende week</h2>${nw?withSub(nw.s).map(s=>`<div class="sess${s.sub?' hassub':''}"><div class="day">${s.par?'':`${DAG[s.d]}<small>${nlD(s.date)}</small>`}</div><div><span class="tag t-${s.type}">${sessTitle(s)}</span></div></div>`).join('')+`<p><b>Aandachtspunt:</b> ${esc(sig[0]?sig[0].replace(/\.$/,'')+': houd hier rekening mee.':'Houd vast wat werkt: rustig blijft rustig.')}</p>`:'<p class="note">Geen schema voor volgende week.</p>'}</div></div>
  <p class="note" style="margin-top:12px">Bronnen: Strava, Garmin (export en athletedata), je check-ins. ${WH.meta&&WH.meta.bijgewerkt_op?'Warehouse opgebouwd op '+esc(String(WH.meta.bijgewerkt_op).slice(0,10))+'.':''}</p>`}
 
 let LASTM={};
