@@ -476,11 +476,15 @@ let OV={};
 
 /* ---------- matching ---------- */
 function runsOn(d){return runs.filter(r=>r.d===d)}
+const extraNaam=(s,r)=>/versnellingen/.test(s.extra)&&r.km<=2?'Versnellingen':r.n;
+let EXTRA={};// run-id -> training waar de run een extra stukje van is
 function match(){const used=new Set();const res={};
  for(const wk of PLAN)for(const s of wk.s){const c=runsOn(s.date).filter(r=>!used.has(r.id)).sort((a,b)=>Math.abs(a.km-s.km)-Math.abs(b.km-s.km));if(c[0]){used.add(c[0].id);res[s.key]=c[0]}}
  // runs moved to another day in the same week
  for(const wk of PLAN){const end=ymd(addD(pd(wk.mon),6));const free=runs.filter(r=>r.d>=wk.mon&&r.d<=end&&!used.has(r.id));
-  for(const s of wk.s){if(res[s.key]||!free.length)continue;free.sort((a,b)=>Math.abs(a.km-s.km)-Math.abs(b.km-s.km));if(Math.abs(free[0].km-s.km)<=s.km*.5+1.5){res[s.key]=free[0];used.add(free[0].id);free.shift()}}}
+  for(const s of wk.s){if(res[s.key]||!free.length)continue;free.sort((a,b)=>Math.abs(a.km-s.km)-Math.abs(b.km-s.km));if(free[0].km>=s.km*.6&&Math.abs(free[0].km-s.km)<=s.km*.5+1.5){res[s.key]=free[0];used.add(free[0].id);free.shift()}}}
+ // rest op een dag met een gedane training (bijv. losse versnellingen) hoort bij die training
+ EXTRA={};for(const wk of PLAN)for(const s of wk.s){const m=res[s.key];if(m)for(const r of runsOn(m.d))if(!used.has(r.id)){used.add(r.id);EXTRA[r.id]=s}}
  return res}
 function status(s,M){const o=OV[s.key];if(o==='done')return'done';if(o==='skip')return'miss';if(M[s.key])return'done';if(s.date<today)return'miss';if(s.date===today)return'today';return'plan'}
 function checks(s,r){if(!r)return[];const p=r.s/r.km;const out=[];
@@ -512,7 +516,7 @@ function sessRow(s,M,showDate){const st=status(s,M);const r=M[s.key];const lab={
  return `<div class="sess"><div class="day">${DAG[s.d]}<small>${nlD(s.date)}</small></div>
  <div><span class="tag t-${s.type}">${sessTitle(s)}</span>${target?`<span class="note">${target}</span>`:''}
  ${s.txt?(()=>{const mm=/(?<!\b(?:ca|bijv|o\.a|min|sec))\.\s/.exec(s.txt);const i=mm?mm.index:-1;const f=i>0?s.txt.slice(0,i+1):s.txt,rest=i>0?s.txt.slice(i+2):'';return `<div class="sxt"><b>${esc(f)}</b></div>${rest?`<details class="sx"><summary>Meer uitleg</summary><div class="sxt">${esc(rest)}</div></details>`:''}`})():''}
- ${r?`<button type="button" class="runbtn" data-run="${esc(r.id)}">${esc(r.n)} · ${kmf(r.km)} km in ${fmtT(r.s)}${r.d!==s.date?' (op '+nlD(r.d)+')':''} <b>Bekijk run ›</b></button><div>${ck}</div>`:''}
+ ${r?`<button type="button" class="runbtn" data-run="${esc(r.id)}">${esc(r.n)} · ${kmf(r.km)} km in ${fmtT(r.s)}${r.d!==s.date?' (op '+nlD(r.d)+')':''} <b>Bekijk run ›</b></button>${runsOn(r.d).filter(x=>EXTRA[x.id]===s).map(x=>`<button type="button" class="runbtn" data-run="${esc(x.id)}">+ ${esc(extraNaam(s,x))} · ${kmf(x.km)} km in ${fmtT(x.s)} <b>Bekijk run ›</b></button>`).join('')}<div>${ck}</div>`:''}
  ${OV[s.key]?`<div style="margin-top:6px"><button type="button" data-ov="${s.key}" data-v="">Herstel</button></div>`:r||s.date>today?'':`<div style="margin-top:6px"><button type="button" data-ov="${s.key}" data-v="done">Afvinken</button> <button type="button" data-ov="${s.key}" data-v="skip">Overslaan</button></div>`}</div>
  <span class="st ${st}">${lab}</span></div>`}
 
@@ -520,12 +524,12 @@ function last4(){const from=ymd(addD(new Date(),-28));return runs.filter(r=>r.d>
 function goalStats(M){const out=[];const g=G;
  // consistency
  const w=Math.min(16,weekOf(today));let weeksOk=0,weeksPast=0;
- for(const wk of PLAN){if(wk.mon>today)break;weeksPast++;const end=ymd(addD(pd(wk.mon),6));const n=runs.filter(r=>r.d>=wk.mon&&r.d<=end).length;if(n>=Math.min(+g.runs||4,wk.s.length)||(wk.mon<=today&&end>=today))weeksOk++}
+ for(const wk of PLAN){if(wk.mon>today)break;weeksPast++;const end=ymd(addD(pd(wk.mon),6));const n=runs.filter(r=>r.d>=wk.mon&&r.d<=end&&!EXTRA[r.id]).length;if(n>=Math.min(+g.runs||4,wk.s.length)||(wk.mon<=today&&end>=today))weeksOk++}
  const all=PLAN.flatMap(p=>p.s);const due=all.filter(s=>s.date<=today);const done=due.filter(s=>status(s,M)==='done').length;
  out.push(['Trainingen volgens schema',due.length?done+' van '+due.length:'start '+nlD(PLAN_START),due.length?done/due.length:0]);
  const L=last4();const hrR=L.filter(r=>r.hr);const easyKm=hrR.filter(r=>r.hr<=(+g.easy||150)).reduce((a,r)=>a+r.km,0),totKm=hrR.reduce((a,r)=>a+r.km,0);
  const sh=totKm?easyKm/totKm*100:0;out.push(['Rustige km (onder '+g.easy+' bpm), laatste 4 weken',Math.round(sh)+'% · doel '+g.easyshare+'%',Math.min(1,sh/(+g.easyshare||80))]);
- const cads=L.filter(r=>r.cad&&r.s/r.km>=330);const cad=cads.length?cads.reduce((a,r)=>a+r.cad,0)/cads.length:0;const cg=cadFor(null,{type:'rustig',date:today});out.push(['Cadans rustige runs, laatste 4 weken',Math.round(cad)+' spm · doel '+cg,cad?Math.min(1,(cad-150)/(cg-150)):0]);
+ const cads=L.filter(r=>r.cad&&r.s/r.km>=330&&!EXTRA[r.id]);const cad=cads.length?cads.reduce((a,r)=>a+r.cad,0)/cads.length:0;const cg=cadFor(null,{type:'rustig',date:today});out.push(['Cadans rustige runs, laatste 4 weken',Math.round(cad)+' spm · doel '+cg,cad?Math.min(1,(cad-150)/(cg-150)):0]);
  const t=parseT(g.target),pr=prediction();if(t&&pr)out.push(['Voorspelling halve (schatting) tegen doel',fmtT(pr.p)+' · doel '+g.target,Math.min(1,t/pr.p)]);
  const toLong=Math.max(0,...runs.filter(r=>r.d>=PLAN_START).map(r=>r.km));out.push(['Langste run sinds start schema',kmf(toLong)+' km · doel 18 km',Math.min(1,toLong/18)]);
  return out}
@@ -626,7 +630,7 @@ function renderDots(){const v=$('dotRng').value;let from,to;if(v==='r90'){from=y
 
 /* heart rate per training type */
 const HT=[['rustig','Rustig en herstel',[0,150],'onder 150','Z1–Z2'],['duur','Duurloop',[140,152],'140–152','Z2'],['racetempo','Racetempo',[165,175],'165–175','Z3–Z4'],['tempo','Tempoloop / snel',[168,178],'168–178','Z4'],['interval','Interval',[178,195],'178+ eind blok','Z4–Z5'],['midden','Middengebied (geen doeltraining)',null,'vermijden','Z3']];
-function runType(r){const s=sessForRun(r.id);if(s){if(s.type==='test'||s.type==='race')return'racetempo';return s.type}const p=r.s/r.km;if(p>=345)return r.km>=12?'duur':'rustig';if(p>=300)return'midden';return r.km>=8?'tempo':'interval'}
+function runType(r){if(EXTRA[r.id])return'extra';const s=sessForRun(r.id);if(s){if(s.type==='test'||s.type==='race')return'racetempo';return s.type}const p=r.s/r.km;if(p>=345)return r.km>=12?'duur':'rustig';if(p>=300)return'midden';return r.km>=8?'tempo':'interval'}
 function renderHrTypes(){const v=$('htRng').value;let from;if(v==='y2026')from='2026-01-01';else if(v==='plan')from=PLAN_START;else if(v==='all')from='2024-01-01';else from=ymd(addD(new Date(),-(+v)));const to=v==='y2026'?'2026-12-31':today;
  const R=runs.filter(r=>r.d>=from&&r.d<=to&&r.hr);const easyCap=+G.easy||150;
  const T=HT.map(([k,n,rg,txt,z])=>{if(k==='rustig')rg=[0,easyCap];const rs=R.filter(r=>runType(r)===k);const tt=rs.reduce((a,r)=>a+r.s,0);const avg=tt?rs.reduce((a,r)=>a+r.hr*r.s,0)/tt:null;
@@ -941,6 +945,7 @@ function cmpRow(label,goalTxt,actTxt,ok,pos){// pos: {lo,hi,v,min,max} for a ran
  return `<div class="cmpr"><div class="cl">${label}</div><div><span class="note">Doel</span><b>${goalTxt}</b></div><div><span class="note">Gelopen</span><b class="${ok==null?'':ok?'okc':'noc'}">${actTxt} ${ok==null?'':ok?'✓':'✗'}</b></div><div class="cv">${viz}</div></div>`}
 function runDetailHTML(r){const s=sessForRun(r.id);const p=r.s/r.km;const cadG=cadFor(r,s);const easy=+G.easy||150;
  let goal;if(s)goal={km:s.km,pace:s.pace,hr:s.hr,title:sessTitle(s),type:s.type,txt:s.txt,date:s.date};
+ else if(EXTRA[r.id])goal={km:null,pace:null,hr:null,title:(extraNaam(EXTRA[r.id],r)==='Versnellingen'?'Versnellingen bij ':'Extra bij ')+sessTitle(EXTRA[r.id])+' van '+nlD(EXTRA[r.id].date),type:null,extra:true};
  else{const ez=p>330;goal={km:null,pace:null,hr:ez?[0,easy]:null,title:'Geen geplande training',type:null}}
  const rows=[];
  rows.push(cmpRow('Afstand',goal.km?kmf(goal.km)+' km':'–',kmf(r.km)+' km',goal.km?r.km>=goal.km*.9:null,goal.km?{lo:goal.km*.9,hi:goal.km*1.1,v:r.km,min:0,max:Math.max(goal.km,r.km)*1.25,minL:'0',maxL:kmf(Math.max(goal.km,r.km)*1.25)+' km'}:null));
@@ -949,11 +954,12 @@ function runDetailHTML(r){const s=sessForRun(r.id);const p=r.s/r.km;const cadG=c
  if(r.hr){if(goal.hr){const lo=goal.hr[0]||100,hi=goal.hr[1];const ok=r.hr<=hi+2&&(goal.hr[0]?r.hr>=lo-5:true);rows.push(cmpRow('Hartslag (gem.)',goal.hr[0]?lo+'–'+hi+' bpm':'onder '+hi+' bpm',r.hr+' bpm · max '+(r.mx||'–'),ok,{lo,hi,v:r.hr,min:110,max:190,minL:'110',maxL:'190 bpm'}))}
   else rows.push(cmpRow('Hartslag (gem.)','–',r.hr+' bpm · max '+(r.mx||'–'),null,null))}
  else rows.push(cmpRow('Hartslag','–','niet gemeten',null,null));
- if(r.cad){const ok=r.cad>=cadG-1;rows.push(cmpRow('Cadans',cadG+' spm of meer',Math.round(r.cad)+' spm',ok,{lo:cadG,hi:185,v:r.cad,min:150,max:185,minL:'150',maxL:'185 spm'}))}
+ if(r.cad&&goal.extra)rows.push(cmpRow('Cadans (gem.)','–',Math.round(r.cad)+' spm',null,null));
+ else if(r.cad){const ok=r.cad>=cadG-1;rows.push(cmpRow('Cadans',cadG+' spm of meer',Math.round(r.cad)+' spm',ok,{lo:cadG,hi:185,v:r.cad,min:150,max:185,minL:'150',maxL:'185 spm'}))}
  const zm=zoneMin(r);const zs=zm?zm.reduce((a,b)=>a+b,0):0;
  const verdict=rows.filter(x=>x.includes('okc')).length,bad=rows.filter(x=>x.includes('noc')).length;
  return `<div class="rdh"><div><div class="note">${DAG[(pd(r.d).getDay()+6)%7]} ${pd(r.d).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'})}${r.t?' · '+esc(r.t):''}</div><h2 style="margin:4px 0">${esc(r.n)}</h2>
- <div>${goal.type?`<span class="tag t-${goal.type}">${goal.title}</span>`:`<span class="note">${goal.title}, vergeleken met je algemene doelen</span>`}</div>${goal.txt?`<p style="margin:8px 0 0">${esc(goal.txt)}</p>`:''}</div>
+ <div>${goal.type?`<span class="tag t-${goal.type}">${goal.title}</span>`:`<span class="note">${goal.title}${goal.extra?'':', vergeleken met je algemene doelen'}</span>`}</div>${goal.txt?`<p style="margin:8px 0 0">${esc(goal.txt)}</p>`:''}</div>
  <button type="button" id="rdClose" aria-label="Sluiten">Sluiten ✕</button></div>
  <div class="kpis" style="margin:16px 0"><div class="kpi red"><b class="num">${kmf(r.km)} km</b><span>afstand</span></div><div class="kpi"><b class="num">${fmtT(r.s)}</b><span>beweegtijd</span></div><div class="kpi"><b class="num">${fmtP(p)}</b><span>min/km</span></div><div class="kpi"><b class="num">${r.hr||'–'}</b><span>gem. hartslag</span></div><div class="kpi"><b class="num">${r.cad?Math.round(r.cad):'–'}</b><span>cadans</span></div></div>
  ${SLEEP[r.d]?`<p class="note" style="margin-top:-6px">Slaap de nacht ervoor (Garmin): ${sleepLine(SLEEP[r.d])}</p>`:''}
