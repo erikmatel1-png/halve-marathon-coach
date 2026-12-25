@@ -182,7 +182,7 @@ button.pri{background:var(--red);border-color:var(--red)}
 <body>
 <header>
  <div class="wrap">
-  <div class="hbar"><a href="#vandaag" class="hb-t"><b class="num" id="hbDays">–</b> dagen tot de halve</a><span class="hb-r"><button id="syncBtn" class="ghost" type="button" aria-label="Sync met Strava"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg><span>Sync</span></button><a href="#doelen" class="ghost hb-goal">Doelen</a></span></div>
+  <div class="hbar"><a href="#vandaag" class="hb-t"><b class="num" id="hbDays">–</b> dagen tot de halve</a><span class="hb-r"><button id="syncBtn" class="ghost" type="button" aria-label="Sync met Strava en Garmin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 20v-4h-4"/></svg><span>Sync</span></button><a href="#doelen" class="ghost hb-goal">Doelen</a></span></div>
   <div class="top">
    <div>
     <div class="kick" id="raceName">Halve marathon · zondag 11 april 2027</div>
@@ -422,7 +422,7 @@ const kmf=n=>(Math.round(n*10)/10).toLocaleString('nl-NL');
 const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
 const DAG=['ma','di','wo','do','vr','za','zo'];
 const nlD=s=>{const d=pd(s);return d.getDate()+' '+MND[d.getMonth()]};
-const today=ymd(new Date());
+let today=ymd(new Date());
 
 /* ---------- data ---------- */
 const SNAP=JSON.parse(document.getElementById('runs').textContent);
@@ -449,15 +449,15 @@ function zoneOf(h){const z=zones();return h<=z[0]?1:h<=z[1]?2:h<=z[2]?3:h<=z[3]?
 const T={R:'rustig',D:'duur',I:'interval',T:'tempo',P:'racetempo',X:'test',W:'race'};
 const RAW=[
 [1,[[0,'R',5],[2,'R',5,'+4 versnellingen'],[5,'R',4],[6,'D',8]]],
-[2,[[0,'R',5],[2,'R',6,'+6 versnellingen'],[5,'R',5],[6,'D',10]]],
-[3,[[0,'R',6,'+6 versnellingen'],[2,'I',7,'8 × 400 m in 4:30–4:35/km, 200 m dribbelen'],[5,'R',5],[6,'D',12]]],
-[4,[[0,'R',5],[2,'T',6,'3 × 6 min in 4:50–4:52/km (168–178 bpm), 2 min dribbelen'],[5,'R',4],[6,'D',10]],'lichte week'],
-[5,[[0,'R',7,'+6 versnellingen'],[2,'I',8,'5 × 1 km in 4:30–4:35/km, 2 min dribbelen'],[5,'R',6],[6,'D',13]]],
-[6,[[0,'R',7,'+6 versnellingen'],[2,'T',9,'3 × 10 min in 4:48–4:52/km (168–178 bpm), 2 min dribbelen'],[5,'R',6],[6,'D',15]]],
-[7,[[0,'R',8,'+6 versnellingen'],[2,'I',9,'6 × 1 km in 4:30–4:35/km, 90 sec dribbelen'],[5,'R',6],[6,'D',16,'laatste 4 km in 5:25–5:30/km (155–162 bpm)']]],
+[2,[[0,'R',5],[2,'R',6,'+6 versnellingen'],[5,'R',5],[6,'D',8.8]]],
+[3,[[0,'R',6,'+6 versnellingen'],[2,'I',7,'8 × 400 m in 4:30–4:35/km, 200 m dribbelen'],[5,'R',5],[6,'D',9.6]]],
+[4,[[0,'R',5],[2,'T',6,'3 × 6 min in 4:50–4:52/km (168–178 bpm), 2 min dribbelen'],[5,'R',4],[6,'D',10.5]],'lichte week'],
+[5,[[0,'R',7,'+6 versnellingen'],[2,'I',8,'5 × 1 km in 4:30–4:35/km, 2 min dribbelen'],[5,'R',6],[6,'D',11.5]]],
+[6,[[0,'R',7,'+6 versnellingen'],[2,'T',9,'3 × 10 min in 4:48–4:52/km (168–178 bpm), 2 min dribbelen'],[5,'R',6],[6,'D',12.6]]],
+[7,[[0,'R',8,'+6 versnellingen'],[2,'I',9,'6 × 1 km in 4:30–4:35/km, 90 sec dribbelen'],[5,'R',6],[6,'D',13.8,'laatste 4 km in 5:25–5:30/km (155–162 bpm)']]],
 [8,[[0,'R',6],[2,'R',7,'+6 versnellingen'],[5,'R',3,'+3 versnellingen'],[6,'X',9,'5 km voluit, doel onder {5k}. Met in- en uitlopen 9 km']],'lichte week'],
-[9,[[0,'R',7,'+6 versnellingen'],[2,'T',10,'2 × 15 min in 4:45–4:50/km (168–178 bpm), 3 min dribbelen'],[3,'R',5],[5,'R',6],[6,'D',16]]],
-[10,[[0,'R',7,'+6 versnellingen'],[2,'I',11,'6 × 1 km in 4:25–4:30/km, 90 sec dribbelen'],[3,'R',6],[5,'R',6],[6,'D',17,'laatste 5 km in 5:20–5:25/km (155–162 bpm)']]],
+[9,[[0,'R',7,'+6 versnellingen'],[2,'T',10,'2 × 15 min in 4:45–4:50/km (168–178 bpm), 3 min dribbelen'],[3,'R',5],[5,'R',6],[6,'D',15.1]]],
+[10,[[0,'R',7,'+6 versnellingen'],[2,'I',11,'6 × 1 km in 4:25–4:30/km, 90 sec dribbelen'],[3,'R',6],[5,'R',6],[6,'D',16.6,'laatste 5 km in 5:20–5:25/km (155–162 bpm)']]],
 [11,[[0,'R',8,'+6 versnellingen'],[2,'P',13,'3 × 3 km in 4:58–5:00/km (165–175 bpm), 2 min dribbelen'],[3,'R',6],[5,'R',5],[6,'D',18]]],
 [12,[[0,'R',6,'+4 versnellingen'],[2,'T',8,'5 × 1 km in 4:45–4:50/km, 90 sec dribbelen'],[5,'R',4,'+3 versnellingen'],[6,'D',14]],'lichte week'],
 [13,[[0,'R',8,'+6 versnellingen'],[2,'P',10,'3 × 2 km in 4:55–4:58/km (165–175 bpm), 2 min dribbelen'],[3,'R',6],[5,'R',4,'+3 versnellingen'],[6,'W',20,'{tune}: eerste 10 km op 4:55–4:58/km, daarna sneller als het goed voelt. Doel onder {ttarget}. Met in- en uitlopen 20 km']],'10 mijl'],
@@ -516,7 +516,7 @@ function renderHeader(){const dl=days(today,G.date);$('hbDays').textContent=dl>=
  const tune=days(today,G.tdate);$('heroSub').textContent='Doel onder '+G.target+(tune>0?' · nog '+tune+' dagen tot '+G.tune:'');
  const w=weekOf(today);$('bWeek').textContent=w<1?'start':w>16?'klaar':w+' / 16';
  const mon=monday(today),end=ymd(addD(pd(mon),6));const k=runs.filter(r=>r.d>=mon&&r.d<=end).reduce((a,r)=>a+r.km,0);
- const pw=PLAN.find(p=>p.mon===mon);$('bKm').textContent=kmf(k)+(pw?' / '+pw.s.reduce((a,s)=>a+s.km,0):'')}
+ const pw=PLAN.find(p=>p.mon===mon);$('bKm').textContent=kmf(k)+(pw?' / '+kmf(pw.s.reduce((a,s)=>a+s.km,0)):'')}
 
 const txtHTML=s=>s.txt?(()=>{const mm=/(?<!\b(?:ca|bijv|o\.a|min|sec))\.\s/.exec(s.txt);const i=mm?mm.index:-1;const f=i>0?s.txt.slice(0,i+1):s.txt,rest=i>0?s.txt.slice(i+2):'';return `<div class="sxt"><b>${esc(f)}</b></div>${rest?`<details class="sx"><summary>Meer uitleg</summary><div class="sxt">${esc(rest)}</div></details>`:''}`})():'';
 function sessRow(s,M,showDate){const st=status(s,M);const r=M[s.key];const lab={done:'Gedaan',miss:'Gemist',plan:'Gepland',today:'Vandaag',open:'Zelf afvinken'}[st];
@@ -847,12 +847,12 @@ const whNum=(...v)=>{for(const x of v){const n=typeof x==='object'&&x?x.avg??x.v
 async function whSave(tab,upd){if(!db||!Object.keys(upd).length)return;const byM={};for(const[k,v]of Object.entries(upd)){const d=tab==='act'?v.d:k;if(!d)continue;(byM[d.slice(0,7)]||(byM[d.slice(0,7)]={}))[k]=v}
  const key=tab==='act'?'a':'d';for(const[m,rows]of Object.entries(byM)){try{const ref=db.doc(WHC[tab]+'/'+m);const s=await ref.get();const cur=s.exists?{...((s.data()||{})[key]||{})}:{};
   for(const[k,v]of Object.entries(rows))cur[k]={...(cur[k]||{}),...v};await ref.set({[key]:cur,bijgewerkt_op:new Date().toISOString()});WH.docs[tab][m]=true}catch(e){}}}
-async function syncGarmin(){await WHP;if(!mcp)return;const start=ymd(addD(pd(today),-35)),upd={};const put=(d,o)=>{if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const c={};for(const[k,v]of Object.entries(o))if(v!=null&&v!==''&&!(typeof v==='number'&&!Number.isFinite(v)))c[k]=v;if(Object.keys(c).length)upd[d]={...(upd[d]||{}),...c,bron:'athletedata'}};
+async function syncGarmin(manual){await WHP;if(!mcp)return;const start=ymd(addD(pd(today),-35)),upd={};const put=(d,o)=>{if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const c={};for(const[k,v]of Object.entries(o))if(v!=null&&v!==''&&!(typeof v==='number'&&!Number.isFinite(v)))c[k]=v;if(Object.keys(c).length)upd[d]={...(upd[d]||{}),...c,bron:'athletedata'}};
  for(const[d,n]of Object.entries(SLEEP))if(d>=start&&n&&n.dur)put(d,{slaap_s:n.dur,licht_s:n.light||null,diep_s:n.deep||null,rem_s:n.rem||null,wakker_s:n.awake||null,slaapscore:n.sc});
- const opt={cache:{staleTime:18e5,gcTime:864e5}},args={start_date:start,end_date:today,limit:60};
- const[hv,ds,rd]=await Promise.allSettled([mcp.callTool('athletedata','garmin_get_hrv',args,opt),mcp.callTool('athletedata','garmin_get_daily_summaries',args,opt),mcp.callTool('athletedata','get_readiness_today',{},{cache:{staleTime:6e5,gcTime:864e5}})]);const pu={};if(rd.status==='fulfilled'){let p=null;const fnd=(v,dep)=>{if(p||!v||dep>6)return;if(typeof v==='string'){const t=v.trim();if(t[0]==='{'||t[0]==='[')try{fnd(JSON.parse(t),dep+1)}catch{}return}if(Array.isArray(v)){v.forEach(x=>fnd(x,dep+1));return}if(typeof v!=='object')return;if(v.readiness_score!=null&&v.as_of){p=v;return}Object.values(v).forEach(x=>fnd(x,dep+1))};fnd(rd.value,0);const ad=p&&String(p.as_of).slice(0,10);if(ad&&/^\d{4}-\d\d-\d\d$/.test(ad)){pu[ad]={ad_readiness:+p.readiness_score,ad_recovery:p.recovery_score!=null?+p.recovery_score:null,ad_verdict:p.verdict||null,ad_call:(p.readiness_call&&p.readiness_call.call)||null};WH.pre[ad]={...(WH.pre[ad]||{}),...pu[ad]}}}
+ const opt={cache:manual?{refresh:true,staleTime:0,gcTime:864e5}:{staleTime:3e5,gcTime:864e5}},args={start_date:start,end_date:today,limit:60};
+ const[hv,ds,rd]=await Promise.allSettled([mcp.callTool('athletedata','garmin_get_hrv',args,opt),mcp.callTool('athletedata','garmin_get_daily_summaries',args,opt),mcp.callTool('athletedata','get_readiness_today',{},opt)]);const pu={};if(rd.status==='fulfilled'){let p=null;const fnd=(v,dep)=>{if(p||!v||dep>6)return;if(typeof v==='string'){const t=v.trim();if(t[0]==='{'||t[0]==='[')try{fnd(JSON.parse(t),dep+1)}catch{}return}if(Array.isArray(v)){v.forEach(x=>fnd(x,dep+1));return}if(typeof v!=='object')return;if(v.readiness_score!=null&&v.as_of){p=v;return}Object.values(v).forEach(x=>fnd(x,dep+1))};fnd(rd.value,0);const ad=p&&String(p.as_of).slice(0,10);if(ad&&/^\d{4}-\d\d-\d\d$/.test(ad)){pu[ad]={ad_readiness:+p.readiness_score,ad_recovery:p.recovery_score!=null?+p.recovery_score:null,ad_verdict:p.verdict||null,ad_call:(p.readiness_call&&p.readiness_call.call)||null};WH.pre[ad]={...(WH.pre[ad]||{}),...pu[ad]}}}
  if(hv.status==='fulfilled')whRows(hv.value).forEach(o=>put(whDate(o),{hrv:whNum(o.lastNightAvg,o.last_night_avg,o.hrv_avg,o.avg_ms,o.hrvValuesSummary)}));
- if(ds.status==='fulfilled')whRows(ds.value).forEach(o=>put(whDate(o),{rhr:whNum(o.restingHeartRate,o.resting_hr,o.rhr),stappen:whNum(o.steps,o.totalSteps),stress:whNum(o.averageStressLevel,o.avg_stress,o.stress_avg),bb_max:whNum(o.bodyBatteryHighestValue,o.bodyBatteryHighest),bb_min:whNum(o.bodyBatteryLowestValue,o.bodyBatteryLowest),bb_wake:whNum(o.bodyBatteryAtWakeTime),kcal_actief:whNum(o.activeKilocalories,o.active_calories)}));
+ if(ds.status==='fulfilled')whRows(ds.value).forEach(o=>put(whDate(o),{rhr:whNum(o.restingHeartRateInBeatsPerMinute,o.restingHeartRate,o.resting_hr,o.rhr),stappen:whNum(o.steps,o.totalSteps),stress:whNum(o.averageStressLevel,o.avg_stress,o.stress_avg),bb_max:whNum(o.bodyBatteryHighestValue,o.bodyBatteryHighest),bb_min:whNum(o.bodyBatteryLowestValue,o.bodyBatteryLowest),bb_wake:whNum(o.bodyBatteryAtWakeTime),kcal_actief:whNum(o.activeKilocalories,o.active_calories)}));
  for(const[d,v]of Object.entries(upd))WH.her[d]={...(WH.her[d]||{}),...v};
  const acts={};for(const r of runs)if(r.d>=start&&!WH.act[r.id])acts[r.id]={id:r.id,d:r.d,t:r.t,n:r.n,sport:'Run',sport_nl:'Hardlopen',km:r.km,s:r.s,hr:r.hr||undefined,cad:r.cad||undefined,z:r.z||undefined,bron:'app-sync'};
  for(const[k,v]of Object.entries(acts))WH.act[k]=v;
@@ -1018,8 +1018,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-run]');if(
 addEventListener('keydown',e=>{if(e.key==='Escape'&&openId)closeRun()});
 
 /* ---------- Strava sync ---------- */
-let mcp=null,syncing=false;
-function setSync(html){$('syncText').innerHTML=html}
+let mcp=null,syncing=false,stravaMsg='',garminMsg='';
+function drawSync(){$('syncText').innerHTML=[stravaMsg,garminMsg].filter(Boolean).join('<br>')}
+function setSync(html){stravaMsg=html;drawSync()}
+function setGarmin(html){garminMsg=html;drawSync()}
+// app die open bleef staan na middernacht: naar de nieuwe dag
+function rollDay(){const n=ymd(new Date());if(n===today)return false;const o=today;today=n;if(ciDay===o)ciDay=n;if(fDay===o)fDay=n;render();return true}
 async function perf(id){const r=await mcp.callTool('Strava','get_activity_performance',{activity_id:String(id)},{cache:{staleTime:864e5,gcTime:864e5}});return r.payload}
 // versnellingen meten: stukken van minstens 8 sec sneller dan 5:03/km
 function strideStats(st){const T=st.time||[],D=st.distance||[],V=st.velocity_smooth||[],C=st.cadence||[];if(T.length<10||V.length!==T.length||D.length!==T.length)return null;
@@ -1028,7 +1032,13 @@ function strideStats(st){const T=st.time||[],D=st.distance||[],V=st.velocity_smo
 async function measureStrides(){let ch=false;for(const wk of PLAN)for(const s of wk.s){const r=s.sub&&LASTM[s.sub.key];if(!r||r.v)continue;
   try{const res=await mcp.callTool('Strava','get_activity_streams',{activity_id:String(r.id),streams:['time','distance','velocity_smooth','cadence']},{cache:{staleTime:864e5,gcTime:864e5}});const v=strideStats(res.payload||{});if(!v)continue;const nr={...r,v};synced[r.id]=nr;ch=true;if(db)db.doc('runs/'+r.id).set(nr).catch(()=>{})}catch(e){}}
  if(ch){LS.set('runs',synced);mergeRuns();render()}}
-async function sync(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').disabled=true;setSync('Strava wordt bijgewerkt…');
+async function syncAll(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').disabled=true;
+ try{rollDay();const work=Promise.allSettled([syncStrava(manual),loadSleep(manual).finally(()=>syncGarmin(manual))]);
+  // een connector die niet antwoordt mag de knop niet blijven blokkeren
+  await Promise.race([work,new Promise(res=>setTimeout(res,45000))])}
+ finally{syncing=false;$('syncBtn').disabled=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&rollDay())syncAll(true)});
+async function syncStrava(manual){setSync('Strava wordt bijgewerkt…');
  try{const last=runs.length?runs.at(-1).d:'2026-12-01';const start=ymd(addD(pd(last),-3))+'T00:00:00';
   const res=await mcp.callTool('Strava','list_activities',{range_start:start,first:100,ordering:'StartDateLocalAsc'},{cache:manual?{refresh:true,staleTime:0,gcTime:3e5}:{staleTime:3e5,gcTime:3e5}});
   const acts=(res.payload&&res.payload.activities)||[];let added=0;
@@ -1039,12 +1049,12 @@ async function sync(manual){if(!mcp||syncing)return;syncing=true;$('syncBtn').di
    synced[id]=r;added++;if(db)db.doc('runs/'+id).set(r).catch(()=>{});}
   LS.set('runs',synced);mergeRuns();render();measureStrides().catch(()=>{});
   setSync(`Live met Strava · ${added?added+' nieuwe run'+(added>1?'s':'')+' binnengehaald · ':''}laatste run <b>${esc(runs.length?nlD(runs.at(-1).d):'–')}</b> · bijgewerkt ${new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}`)}
- catch(e){const c=e&&e.code;setSync(c==='needs_reauth'?'Strava moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':c==='server_not_connected'?'Strava is niet gekoppeld voor deze kijker. Gegevens t/m <b>'+esc(runs.length?nlD(runs.at(-1).d):'–')+'</b>.':'Sync lukte niet ('+esc(c||'fout')+'). Gegevens t/m <b>'+esc(runs.length?nlD(runs.at(-1).d):'–')+'</b>.')}
- finally{syncing=false;$('syncBtn').disabled=false}}
-$('syncBtn').addEventListener('click',()=>sync(true));
+ catch(e){const c=e&&e.code;setSync(c==='needs_reauth'?'Strava moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':c==='server_not_connected'?'Strava is niet gekoppeld voor deze kijker. Gegevens t/m <b>'+esc(runs.length?nlD(runs.at(-1).d):'–')+'</b>.':'Sync lukte niet ('+esc(c||'fout')+'). Gegevens t/m <b>'+esc(runs.length?nlD(runs.at(-1).d):'–')+'</b>.')}}
+$('syncBtn').addEventListener('click',()=>syncAll(true));
 
 /* ---------- Garmin sleep ---------- */
 let SLEEP={},sleepMsg='';
+const NOSLEEP='Garmin heeft de slaap van afgelopen nacht nog niet doorgegeven. Open Garmin Connect op je telefoon, wacht tot je horloge gesynchroniseerd is en tik daarna op Sync.';
 const SQ={EXCELLENT:'uitstekend',GOOD:'goed',FAIR:'redelijk',POOR:'matig'};
 function hm(sec){sec=+sec||0;const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h+'u'+String(m).padStart(2,'0')}
 function sleepLvl(n){if(!n)return undefined;const sc=n.sc;if(sc!=null)return sc>=80?3:sc>=60?2:1;return n.dur>=7*3600?3:n.dur>=6*3600?2:1}
@@ -1060,13 +1070,14 @@ function parseSleep(res){const out=[],seen=new Set();
   for(const k in v)if(k!=='_meta')walk(v[k],dep+1)};
  if(res){walk(res.payload,0);walk(res.structuredContent,0);(res.content||[]).forEach(c=>{if(c&&c.type==='text')walk(c.text,0)})}
  return out}
-async function loadSleep(){if(!mcp)return;sleepMsg='';let done=false;const to=setTimeout(()=>{if(!done){sleepMsg='Garmin reageert nog niet. Sta je toestemming toe als daarom gevraagd wordt, of herlaad de pagina.';if(['mindset','slaap'].includes(view()))renderMindset();if(view()==='vandaag')renderNight()}},25000);
- try{const res=await mcp.callTool('athletedata','garmin_get_sleep',{start_date:ymd(addD(pd(today),-34)),end_date:today,limit:60},{cache:{staleTime:18e5,gcTime:864e5}});done=true;
+async function loadSleep(manual){if(!mcp)return;sleepMsg='';setGarmin('Slaap uit Garmin wordt opgehaald…');let done=false;const to=setTimeout(()=>{if(!done){sleepMsg='Garmin reageert nog niet. Sta je toestemming toe als daarom gevraagd wordt, of herlaad de pagina.';setGarmin(esc(sleepMsg));if(['mindset','slaap'].includes(view()))renderMindset();if(view()==='vandaag')renderNight()}},25000);
+ try{const res=await mcp.callTool('athletedata','garmin_get_sleep',{start_date:ymd(addD(pd(today),-34)),end_date:today,limit:60},{cache:manual?{refresh:true,staleTime:0,gcTime:864e5}:{staleTime:3e5,gcTime:864e5}});done=true;
   const recs=parseSleep(res);
   recs.forEach(r=>{const d=String(r.calendarDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(d))return;const os=r.overallSleepScore||{};const sv=typeof os==='number'?os:os.value;
    SLEEP[d]={dur:+(r.durationInSeconds??r.sleepTimeSeconds)||0,deep:+(r.deepSleepDurationInSeconds??r.deepSleepSeconds)||0,light:+(r.lightSleepDurationInSeconds??r.lightSleepSeconds)||null,rem:+(r.remSleepInSeconds??r.remSleepSeconds)||0,awake:+(r.awakeDurationInSeconds??r.awakeSleepSeconds)||0,sc:sv!=null&&Number.isFinite(+sv)?+sv:null,q:String(os.qualifierKey||'')}});
-  sleepMsg=recs.length?'':'Garmin gaf antwoord, maar er zaten geen nachten in voor de laatste 5 weken.';LS.set('sleep',SLEEP)}
- catch(e){done=true;const c=e&&e.code;sleepMsg=c==='server_not_connected'||c==='not_granted'?'Garmin (athletedata) is niet gekoppeld of niet toegestaan voor deze app.':c==='needs_reauth'?'Garmin moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':'Slaap ophalen uit Garmin lukte niet'+(c?' ('+c+')':'')+'.'}
+  sleepMsg=recs.length?'':'Garmin gaf antwoord, maar er zaten geen nachten in voor de laatste 5 weken.';LS.set('sleep',SLEEP);
+  setGarmin(SLEEP[today]?`Slaap van afgelopen nacht is binnen: <b>${hm(SLEEP[today].dur)}</b>`:sleepMsg?esc(sleepMsg):NOSLEEP)}
+ catch(e){done=true;const c=e&&e.code;sleepMsg=c==='server_not_connected'||c==='not_granted'?'Garmin (athletedata) is niet gekoppeld of niet toegestaan voor deze app.':c==='needs_reauth'?'Garmin moet opnieuw verbonden worden: claude.ai, Instellingen, Connectors.':'Slaap ophalen uit Garmin lukte niet'+(c?' ('+c+')':'')+'.';setGarmin(esc(sleepMsg))}
  finally{clearTimeout(to)}
  if(['mindset','slaap'].includes(view()))renderMindset();if(view()==='vandaag')renderNight()}
 function ciS(d){const c=CI[d]||{};return c.s!=null?c.s:sleepLvl(SLEEP[d])}
@@ -1273,7 +1284,7 @@ mergeRuns();render();
   catch(e){$('fSaved').textContent=e&&e.code==='rate_limited'?'Even te druk, probeer het zo opnieuw.':'Schatten lukte niet.';if(e&&e.code==='not_granted')cb.hidden=true}
   finally{cb.disabled=false;cb.textContent='Bereken koolhydraten en eiwit'}})}
  try{mcp=await C.use('mcp')}catch{mcp=null}
- if(mcp){sync(false);loadSleep().finally(syncGarmin)}else{setSync('Live sync met Strava is hier niet beschikbaar. Gegevens t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>.');$('syncBtn').disabled=true}})();
+ if(mcp){syncAll(false)}else{setSync('Live sync met Strava is hier niet beschikbaar. Gegevens t/m <b>'+esc(nlD(runs.at(-1).d))+'</b>.');$('syncBtn').disabled=true}})();
 }
 
 </script>
